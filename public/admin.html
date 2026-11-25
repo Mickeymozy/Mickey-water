@@ -253,9 +253,8 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
   const billingPanels = [shell.querySelector('.admin-billing-panel')].filter(Boolean);
   const managementPanels = [shell.querySelector('.management-panel')].filter(Boolean);
   const paymentsPanel = [...shell.querySelectorAll(':scope > .panel')].find(panel => panel.querySelector('#payments'));
-  const paymentPanels = [paymentsPanel].filter(Boolean);
-  const csvPanels = [shell.querySelector('.csv-panel')].filter(Boolean);
-  const receiptPanels = [shell.querySelector('.admin-receipts-panel')].filter(Boolean);
+  const csvPanel = shell.querySelector('.csv-panel');
+  const receiptPanel = shell.querySelector('.admin-receipts-panel');
   const unpaidMetric = shell.querySelector('#unpaidBills')?.closest('.unpaid-metric');
   const partialMetric = shell.querySelector('#partialBills')?.closest('.partial-metric');
   if (unpaidMetric && partialMetric) {
@@ -267,13 +266,19 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
     statusMetric.querySelector('.payment-status-values').append(unpaidMetric, partialMetric);
     unpaidMetric.replaceWith(statusMetric);
   }
+  const overviewPanels = [
+    ...summaryPanels,
+    shell.querySelector('.health-panel')
+  ].filter(Boolean);
+  const billingAndRecords = billingPanels;
+  const customerPanels = managementPanels;
+  const transactionPanels = [paymentsPanel, csvPanel, receiptPanel].filter(Boolean);
+
   const groups = [
-    { label: 'Muhtasari', panels: summaryPanels },
-    { label: 'Bili', panels: billingPanels },
-    { label: 'Usimamizi', panels: managementPanels },
-    { label: 'Malipo', panels: paymentPanels },
-    { label: 'Tuma CSV', panels: csvPanels },
-    { label: 'Risiti', panels: receiptPanels }
+    { label: 'Muhtasari', panels: overviewPanels },
+    { label: 'Bili', panels: billingAndRecords },
+    { label: 'Wateja & staff', panels: customerPanels },
+    { label: 'Malipo & risiti', panels: transactionPanels }
   ].filter(group => group.panels.length);
   const navigation = document.createElement('nav');
   navigation.className = 'admin-slider-tabs';
@@ -348,7 +353,7 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
     touchStart = null;
   }, { passive: true });
   const style = document.createElement('style');
-  style.textContent = '.admin-slider-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 16px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--white)}.admin-slider-tab{min-width:0;min-height:42px;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:700 .76rem "Plus Jakarta Sans","Trebuchet MS",Verdana,sans-serif;cursor:pointer;transition:background .18s,color .18s,transform .18s}.admin-slider-tab:hover{color:var(--teal);transform:translateY(-1px)}.admin-slider-tab.active{background:var(--teal);color:#fff}.admin-slider-page[hidden]{display:none!important}.admin-slider-page:not([hidden]){animation:admin-slider-in .26s ease both}.admin-slider-page.slide-previous:not([hidden]){animation-name:admin-slider-back}.payment-status-summary{grid-column:span 2}.payment-status-values{display:flex;align-items:center;gap:18px;margin-top:8px}.payment-status-values .unpaid-metric,.payment-status-values .partial-metric{display:flex;align-items:baseline;gap:7px}.payment-status-values small{margin:0;color:var(--muted);font-size:.62rem}.payment-status-values strong{font-size:1.15rem}@keyframes admin-slider-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes admin-slider-back{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}@media(max-width:620px){.admin-slider-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-slider-tab{min-height:40px}.payment-status-summary{grid-column:span 2}.payment-status-values{gap:12px}}@media(prefers-reduced-motion:reduce){.admin-slider-page:not([hidden]){animation:none}.admin-slider-tab{transition:none}}';
+  style.textContent = '.admin-slider-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 14px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 5px 16px rgba(32,61,75,.06)}.admin-slider-tab{min-width:0;min-height:42px;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:700 .76rem "Plus Jakarta Sans","Trebuchet MS",Verdana,sans-serif;cursor:pointer;transition:background .18s,color .18s}.admin-slider-tab:hover{color:var(--teal)}.admin-slider-tab.active{background:var(--teal);color:#fff}.admin-slider-page[hidden]{display:none!important}.admin-slider-page:not([hidden]){animation:admin-slider-in .22s ease both}.admin-slider-page.slide-previous:not([hidden]){animation-name:admin-slider-back}.payment-status-summary{grid-column:span 2}.payment-status-values{display:flex;align-items:center;gap:18px;margin-top:8px}.payment-status-values .unpaid-metric,.payment-status-values .partial-metric{display:flex;align-items:baseline;gap:7px}.payment-status-values small{margin:0;color:var(--muted);font-size:.62rem}.payment-status-values strong{font-size:1.15rem}@keyframes admin-slider-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}@keyframes admin-slider-back{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}@media(max-width:620px){.admin-slider-tabs{grid-template-columns:repeat(4,minmax(130px,1fr));overflow-x:auto}.admin-slider-tab{min-height:40px}.payment-status-summary{grid-column:span 2}.payment-status-values{gap:12px}}@media(prefers-reduced-motion:reduce){.admin-slider-page:not([hidden]){animation:none}.admin-slider-tab{transition:none}}';
   document.head.append(style);
 })();
 </script>
@@ -438,6 +443,58 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
   document.head.append(style);
   organizeBillActions();
   new MutationObserver(() => organizeBillActions()).observe(rows, { childList: true, subtree: true });
+})();
+</script>
+<script>
+(() => {
+  const token = localStorage.getItem('mickey_token');
+  const refreshSummary = async () => {
+    if (!token) return;
+    try {
+      const [summaryResponse, recordsResponse, paymentsResponse] = await Promise.all([
+        fetch('/api/admin/summary', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/records', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin/payments/pending', { headers: { Authorization: `Bearer ${token}` } })
+      ]);
+      if ([summaryResponse.status, recordsResponse.status, paymentsResponse.status].includes(401)) {
+        localStorage.clear();
+        location.href = 'index.html';
+        return;
+      }
+      const [summary, records, payments] = await Promise.all([
+        summaryResponse.ok ? summaryResponse.json() : {},
+        recordsResponse.ok ? recordsResponse.json() : [],
+        paymentsResponse.ok ? paymentsResponse.json() : []
+      ]);
+      const setText = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = value; };
+      setText('users', String(summary.users ?? 0));
+      setText('bills', String(summary.bills ?? records.length));
+      setText('billed', `TZS ${Number(summary.totalBilled || 0).toLocaleString('sw-TZ')}`);
+      setText('collected', `TZS ${Number(summary.totalCollected || 0).toLocaleString('sw-TZ')}`);
+      setText('unpaidBills', String(summary.unpaidBills ?? 0));
+      setText('partialBills', String(summary.partialBills ?? 0));
+
+      const paymentsContainer = document.getElementById('payments');
+      if (paymentsContainer) {
+        paymentsContainer.innerHTML = payments.length ? payments.map(item => {
+          const record = item.record || {};
+          const payment = item.payment || {};
+          const name = String(record.customerName || 'Mteja').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[character]));
+          const amount = `TZS ${Number(payment.amount || 0).toLocaleString('sw-TZ')}`;
+          return `<article class="payment"><div><strong>${name}</strong><div class="details">${String(record.phone || '-')} · ${amount} · Rejea: ${String(payment.reference || 'Haijawekwa')}</div></div><div class="payment-actions"><button class="button primary" onclick="approve('${record._id}','${payment._id}')">Idhinisha</button><button class="button reject" onclick="rejectPayment('${record._id}','${payment._id}')">Kataa</button></div></article>`;
+        }).join('') : '<div class="empty">Hakuna malipo yanayosubiri.</div>';
+      }
+    } catch (error) {
+      const paymentsContainer = document.getElementById('payments');
+      if (paymentsContainer) paymentsContainer.innerHTML = '<div class="empty">Taarifa za malipo hazijapatikana sasa.</div>';
+    }
+  };
+
+  refreshSummary();
+  setInterval(refreshSummary, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshSummary();
+  });
 })();
 </script>
 </body></html>

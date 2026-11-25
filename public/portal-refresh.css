@@ -238,6 +238,37 @@ html body .submit:hover,html body .button.primary:hover{background:var(--teal-da
 html :focus-visible{outline-color:rgba(214,107,86,.4)}
 @keyframes app-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){html body .main,html body .auth-page,html body .box,html body .auth-panel,html body .top,html body .stat,html body .panel{animation:none}}
+html body .shell{max-width:1380px}
+html body .topbar,html body .top{min-height:64px}
+html body .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+html body .stat{min-height:82px;padding:14px 16px;border-radius:8px}
+html body .panel{border-radius:8px}
+html body .panel-head{padding-bottom:10px;margin-bottom:14px}
+html body input,html body select,html body textarea{border-radius:6px}
+html body .button,html body .primary,html body .action,html body .submit{border-radius:6px}
+html body .table-scroll,html body .all-records-scroll,html body .admin-existing-table-wrap,html body .admin-receipt-scroll{scrollbar-width:thin}
+html body .empty{min-height:72px;display:grid;place-items:center;border-radius:7px}
+html body .status{border-radius:999px}
+@media(max-width:760px){html body .stats{grid-template-columns:repeat(2,minmax(0,1fr))}html body .stat{min-height:74px}html body .topbar,html body .top{align-items:flex-start}}
+@media(max-width:420px){html body .stats{grid-template-columns:1fr 1fr}}
+html body .admin-slider-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;top:8px;z-index:30;overflow-x:auto;scrollbar-width:thin}
+html body .admin-slider-tab{font-size:.72rem;min-height:42px}
+html body .admin-slider-page{min-width:0}
+html body .admin-slider-page>.panel{margin:0 0 12px}
+html body .admin-existing-head,html body .admin-receipts-head{align-items:center}
+html body .admin-existing-table-wrap,html body .admin-receipt-scroll{border:1px solid var(--line);border-radius:8px;overflow:auto}
+html body .admin-existing-table-wrap table,html body .admin-receipt-table{min-width:760px}
+html body .admin-existing-table-wrap th,html body .admin-receipt-table th{position:sticky;top:0;background:var(--white);z-index:2}
+html body .admin-existing-table-wrap td,html body .admin-receipt-table td{padding:10px 8px}
+html body .payment{grid-template-columns:minmax(0,1fr) auto}
+html body .payment strong{font-size:.92rem}
+html body .payment-actions{justify-content:flex-end}
+@media(max-width:620px){html body .admin-slider-tabs{grid-template-columns:repeat(4,minmax(130px,1fr));overflow-x:auto}html body .payment{grid-template-columns:1fr}html body .payment-actions{justify-content:flex-start}}
+html body .main h1{letter-spacing:0}
+html body .main .eyebrow,html body .hero .eyebrow{letter-spacing:.08em}
+html body .tabs{box-shadow:none}
+html body .form{animation:auth-enter .22s ease both}
+@keyframes auth-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 html body .shell{padding-top:18px;padding-bottom:40px}
 html body .topbar{margin-bottom:22px;padding-bottom:12px}
 html body .stats{gap:8px;margin-bottom:12px}
