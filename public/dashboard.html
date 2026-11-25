@@ -672,4 +672,30 @@ const dashboardSmsModeControl=$('smsMode');if(dashboardSmsModeControl){dashboard
   @keyframes dashboard-slide-previous{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
+<script>
+(() => {
+  const modal = document.getElementById('paymentModal');
+  const balance = document.getElementById('paymentBalance');
+  const amountInput = document.getElementById('paymentAmount');
+  if (!modal || !balance || !amountInput) return;
+
+  const presets = document.createElement('div');
+  presets.className = 'payment-presets';
+  presets.setAttribute('aria-label', 'Chagua kiasi cha malipo');
+  presets.innerHTML = '<button type="button" data-payment-part="0.25">25%</button><button type="button" data-payment-part="0.50">Nusu</button><button type="button" data-payment-part="0.75">75%</button><button type="button" data-payment-part="1">Kiasi zote</button>';
+  balance.after(presets);
+
+  presets.addEventListener('click', event => {
+    const button = event.target.closest('[data-payment-part]');
+    if (!button) return;
+    const remaining = Number(amountInput.max || 0);
+    const fraction = Number(button.dataset.paymentPart);
+    amountInput.value = String(Math.round(remaining * fraction * 100) / 100);
+  });
+
+  const style = document.createElement('style');
+  style.textContent = '.payment-presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.payment-presets button{min-height:34px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--teal-dark);font:700 .68rem Arial,sans-serif}.payment-presets button:hover{border-color:var(--teal);background:rgba(36,117,138,.08)}';
+  document.head.append(style);
+})();
+</script>
 </body></html>

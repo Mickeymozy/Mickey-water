@@ -274,4 +274,92 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
   document.head.append(style);
 })();
 </script>
+<script>
+(() => {
+  const panel = document.querySelector('.admin-existing-bills');
+  if (!panel) return;
+  const rows = panel.querySelector('#adminExistingRows');
+  const token = localStorage.getItem('mickey_token');
+
+  async function refreshBillActions() {
+    if (typeof loadAdminBillData === 'function') await loadAdminBillData();
+    if (typeof renderAdminExistingBills === 'function') renderAdminExistingBills();
+  }
+
+  async function organizeBillActions() {
+    const response = await fetch('/api/records', { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) return;
+    const records = await response.json();
+    const byId = new Map(records.map(record => [String(record._id), record]));
+
+    rows.querySelectorAll('tr').forEach(row => {
+      const editButton = row.querySelector('[data-edit-admin-bill]');
+      if (!editButton) return;
+      const recordId = editButton.dataset.editAdminBill;
+      const record = byId.get(String(recordId));
+      if (!record) return;
+      const actionCell = editButton.closest('td');
+      if (!actionCell) return;
+
+      if (!actionCell.querySelector('[data-delete-admin-bill]')) {
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'button reject';
+        deleteButton.dataset.deleteAdminBill = recordId;
+        deleteButton.textContent = 'Futa bill';
+        actionCell.append(deleteButton);
+      }
+
+      const approved = (record.payments || []).filter(payment => payment.status === 'approved').sort((left, right) => new Date(right.approvedAt || right.submittedAt) - new Date(left.approvedAt || left.submittedAt));
+      const latest = approved[0];
+      if (latest && !actionCell.querySelector('[data-revert-admin-payment]')) {
+        const revertButton = document.createElement('button');
+        revertButton.type = 'button';
+        revertButton.className = 'button';
+        revertButton.dataset.revertAdminPayment = latest._id;
+        revertButton.dataset.revertAdminRecord = recordId;
+        revertButton.textContent = 'Rudisha malipo';
+        actionCell.append(revertButton);
+      }
+      if (!latest) actionCell.querySelector('[data-revert-admin-payment]')?.remove();
+    });
+  }
+
+  panel.addEventListener('click', async event => {
+    const deleteButton = event.target.closest('[data-delete-admin-bill]');
+    const revertButton = event.target.closest('[data-revert-admin-payment]');
+    if (!deleteButton && !revertButton) return;
+
+    try {
+      if (deleteButton) {
+        if (!confirm('Futa bill hii pamoja na malipo yake? Hatua hii haiwezi kurudishwa.')) return;
+        deleteButton.disabled = true;
+        const response = await fetch(`/api/records/${deleteButton.dataset.deleteAdminBill}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw Error(data.message || 'Bill haikufutwa');
+        alert(data.message || 'Bill imefutwa');
+      }
+
+      if (revertButton) {
+        if (!confirm('Rudisha malipo haya na ubadilishe hali ya bill?')) return;
+        revertButton.disabled = true;
+        const response = await fetch(`/api/records/${revertButton.dataset.revertAdminRecord}/payments/${revertButton.dataset.revertAdminPayment}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw Error(data.message || 'Malipo hayakurudishwa');
+        alert(data.message || 'Malipo yamerudishwa');
+      }
+      await refreshBillActions();
+      await organizeBillActions();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  const style = document.createElement('style');
+  style.textContent = '.admin-existing-bills td:last-child{gap:5px}.admin-existing-bills td:last-child .button{min-height:34px;padding:7px 8px;font-size:.65rem}.admin-existing-bills td:last-child .reject{color:var(--orange)}';
+  document.head.append(style);
+  organizeBillActions();
+  new MutationObserver(() => organizeBillActions()).observe(rows, { childList: true, subtree: true });
+})();
+</script>
 </body></html>
