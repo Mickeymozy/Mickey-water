@@ -419,9 +419,16 @@ router.post('/:id/mark-paid', adminMiddleware, async (req, res) => {
       .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
     const remaining = Math.max(0, Number(record.total || 0) - approvedTotal);
     if (remaining <= 0) return res.status(409).json({ message: 'Bill hii tayari imelipwa kikamilifu' });
+    const requestedAmount = req.body.amount == null ? remaining : Number(req.body.amount);
+    if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
+      return res.status(400).json({ message: 'Weka kiasi sahihi cha malipo' });
+    }
+    if (requestedAmount > remaining) {
+      return res.status(400).json({ message: `Kiasi kinazidi deni lililobaki. Deni ni TZS ${remaining.toLocaleString('sw-TZ')}` });
+    }
     const before = { status: record.status, total: record.total, approvedTotal };
     const payment = {
-      amount: remaining,
+      amount: requestedAmount,
       method: 'Manual',
       reference: String(req.body.reference || '').trim() || `ADMIN-${Date.now()}`,
       note: String(req.body.note || 'Malipo yamethibitishwa na admin').trim(),
@@ -431,13 +438,14 @@ router.post('/:id/mark-paid', adminMiddleware, async (req, res) => {
       receiptNumber: `MW-${Date.now().toString(36).toUpperCase()}`
     };
     record.payments.push(payment);
-    record.status = 'Imelipwa';
+    const newApprovedTotal = approvedTotal + requestedAmount;
+    record.status = newApprovedTotal >= Number(record.total || 0) ? 'Imelipwa' : newApprovedTotal > 0 ? 'Imelipwa nusu' : 'Haijalipwa';
     await record.save();
     audit(req, 'payment_approved', record._id, {
       before,
-      after: { status: record.status, total: record.total, approvedTotal: approvedTotal + remaining, payment: { amount: remaining, reference: payment.reference, receiptNumber: payment.receiptNumber } }
+      after: { status: record.status, total: record.total, approvedTotal: newApprovedTotal, payment: { amount: requestedAmount, reference: payment.reference, receiptNumber: payment.receiptNumber } }
     });
-    res.json({ message: 'Bill imewekwa imelipwa na risiti imetengenezwa', record, payment });
+    res.json({ message: record.status === 'Imelipwa' ? 'Bill imelipwa kikamilifu na risiti imetengenezwa' : 'Malipo ya nusu yameidhinishwa', record, payment });
   } catch (error) {
     console.error('Mark-paid action failed:', error.message);
     res.status(500).json({ message: 'Imeshindikana kuweka bill imelipwa' });
