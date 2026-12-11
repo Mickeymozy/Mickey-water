@@ -9,8 +9,6 @@ const { connectDB, databaseStatus } = require('./config/db');
 const { adminMiddleware } = require('./middleware/auth');
 const { smsStatus } = require('./services/sms');
 const User = require('./models/User');
-const Customer = require('./models/Customer');
-const Record = require('./models/Record');
 const authRoutes = require('./routes/auth');
 const recordRoutes = require('./routes/records');
 const adminRoutes = require('./routes/admin');
@@ -57,37 +55,6 @@ app.get('/api/health', adminMiddleware, async (req, res) => {
     database: { ...database, online: database.connected, message: database.connected ? 'Database iko online' : 'Database iko offline' },
     sms: { ...sms, online: sms.configured && sms.online }
   });
-});
-
-app.get('/api/public/bill/:meterNumber', async (req, res) => {
-  try {
-    await connectDB();
-    const meterNumber = String(req.params.meterNumber || '').trim().toUpperCase();
-    if (!/^[A-Z0-9-]{4,30}$/.test(meterNumber)) {
-      return res.status(400).json({ message: 'Namba ya mita si sahihi' });
-    }
-    const customer = await Customer.findOne({ meterNumber, active: true }).lean();
-    if (!customer) return res.status(404).json({ message: 'Mita hii haijapatikana' });
-    const records = await Record.find({ $or: [{ customerId: customer._id }, { phone: customer.phone }] }).sort({ date: -1, createdAt: -1 }).lean();
-    const latest = records[0];
-    if (!latest) return res.json({ meterNumber, customerName: customer.name, balance: customer.openingBalance || 0, status: 'Hakuna bili', invoiceNumber: null });
-    const balance = records.reduce((sum, record) => {
-      const approved = (record.payments || []).filter(payment => payment.status === 'approved').reduce((paid, payment) => paid + Number(payment.amount || 0), 0);
-      return sum + Math.max(0, Number(record.total || 0) - approved);
-    }, 0);
-    const latestApproved = (latest.payments || []).filter(payment => payment.status === 'approved').reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-    res.json({
-      meterNumber,
-      customerName: latest.customerName,
-      balance,
-      status: balance <= 0 ? 'Imelipwa' : latestApproved > 0 ? 'Imelipwa nusu' : 'Haijalipwa',
-      invoiceNumber: latest.invoiceNumber || null,
-      date: latest.date,
-      units: latest.units
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Ukaguzi wa bili umeshindikana' });
-  }
 });
 
 app.use('/api', async (req, res, next) => {

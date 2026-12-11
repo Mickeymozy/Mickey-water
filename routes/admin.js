@@ -125,15 +125,13 @@ router.post('/customers', async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     const phone = normalizePhone(req.body.phone);
-    const meterNumber = String(req.body.meterNumber || '').trim().toUpperCase();
     const openingBalance = Number(req.body.openingBalance || 0);
-    if (name.length < 2 || name.length > 100 || !/^255\d{9}$/.test(phone) || (meterNumber && !/^[A-Z0-9-]{4,30}$/.test(meterNumber)) || !Number.isFinite(openingBalance) || openingBalance < 0) {
+    if (name.length < 2 || name.length > 100 || !/^255\d{9}$/.test(phone) || !Number.isFinite(openingBalance) || openingBalance < 0) {
       return res.status(400).json({ message: 'Weka jina, namba ya Tanzania na salio la mwanzo sahihi' });
     }
     if (await Customer.exists({ phone })) return res.status(409).json({ message: 'Namba hii tayari imesajiliwa' });
-    if (meterNumber && await Customer.exists({ meterNumber })) return res.status(409).json({ message: 'Namba ya mita tayari imesajiliwa' });
-    const customer = await Customer.create({ name, phone, meterNumber: meterNumber || undefined, openingBalance, createdBy: req.user.userId });
-    audit(req, 'customer_created', undefined, { customerId: String(customer._id), before: null, after: { name: customer.name, phone: customer.phone, meterNumber: customer.meterNumber, openingBalance: customer.openingBalance, active: customer.active } });
+    const customer = await Customer.create({ name, phone, openingBalance, createdBy: req.user.userId });
+    audit(req, 'customer_created', undefined, { customerId: String(customer._id), before: null, after: { name: customer.name, phone: customer.phone, openingBalance: customer.openingBalance, active: customer.active } });
     res.status(201).json(customer);
   } catch (error) {
     res.status(500).json({ message: 'Imeshindikana kuongeza mteja' });
@@ -146,13 +144,11 @@ router.patch('/customers/:id', async (req, res) => {
     if (!customer) return res.status(404).json({ message: 'Mteja hapatikani' });
     const name = String(req.body.name ?? customer.name).trim();
     const phone = normalizePhone(req.body.phone ?? customer.phone);
-    const meterNumber = String(req.body.meterNumber ?? customer.meterNumber ?? '').trim().toUpperCase();
     const openingBalance = Number(req.body.openingBalance ?? customer.openingBalance ?? 0);
-    if (name.length < 2 || name.length > 100 || !/^255\d{9}$/.test(phone) || (meterNumber && !/^[A-Z0-9-]{4,30}$/.test(meterNumber)) || !Number.isFinite(openingBalance) || openingBalance < 0) {
+    if (name.length < 2 || name.length > 100 || !/^255\d{9}$/.test(phone) || !Number.isFinite(openingBalance) || openingBalance < 0) {
       return res.status(400).json({ message: 'Taarifa za mteja si sahihi' });
     }
     if (await Customer.exists({ phone, _id: { $ne: customer._id } })) return res.status(409).json({ message: 'Namba hii tayari imesajiliwa' });
-    if (meterNumber && await Customer.exists({ meterNumber, _id: { $ne: customer._id } })) return res.status(409).json({ message: 'Namba ya mita tayari imesajiliwa' });
     if (Number(openingBalance) !== Number(customer.openingBalance || 0)) {
       const hasBills = await Record.exists(phoneQuery(customer.phone));
       if (hasBills) return res.status(409).json({ message: 'Salio la mwanzo haliwezi kubadilishwa baada ya kutengeneza bili' });
@@ -161,7 +157,6 @@ router.patch('/customers/:id', async (req, res) => {
     const previousPhone = customer.phone;
     customer.name = name;
     customer.phone = phone;
-    customer.meterNumber = meterNumber || undefined;
     customer.openingBalance = openingBalance;
     if (typeof req.body.active === 'boolean') customer.active = req.body.active;
     customer.updatedAt = new Date();

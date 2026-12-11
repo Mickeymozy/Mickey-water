@@ -278,41 +278,6 @@ html body .admin-existing-table-wrap td,html body .admin-receipt-table td{paddin
 html body .payment{grid-template-columns:minmax(0,1fr) auto}
 html body .payment strong{font-size:.92rem}
 html body .payment-actions{justify-content:flex-end}
-
-/* Modern Aqua landing and dashboard palette */
-:root{
-  --aqua:#24758a;
-  --aqua-dark:#19566b;
-  --sky:#62b6c6;
-  --aqua-pale:#edf6f7;
-  --aqua-line:#cddfe5;
-}
-html body{background:linear-gradient(145deg,#edf6f7 0%,#f8fbfc 58%,#eef8fa 100%)}
-html[data-theme=dark] body{background:linear-gradient(145deg,#10232d,#17303b 58%,#1b3844)}
-html body .quick-bill{margin:20px 0 14px;padding:16px;border:1px solid var(--aqua-line);border-radius:8px;background:rgba(255,255,255,.82);box-shadow:0 10px 28px rgba(36,117,138,.08)}
-html body .quick-bill label{display:block;margin-bottom:8px;color:var(--aqua-dark);font:800 .68rem "Trebuchet MS",Verdana,sans-serif;text-transform:uppercase;letter-spacing:.04em}
-html body .quick-bill>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-html body .quick-bill input{min-width:0;min-height:46px;border:1px solid var(--aqua-line);border-radius:7px;padding:12px 13px;background:#fff;color:var(--ink);font:700 .82rem "Trebuchet MS",Verdana,sans-serif}
-html body .quick-bill input:focus{border-color:var(--aqua);outline:0;box-shadow:0 0 0 3px rgba(36,117,138,.12)}
-html body .quick-bill button{min-width:118px;border:0;border-radius:7px;background:var(--aqua);color:#fff;padding:11px 14px;font:800 .78rem "Trebuchet MS",Verdana,sans-serif;cursor:pointer}
-html body .quick-bill button:hover{background:var(--aqua-dark)}
-html body #quickBillResult{min-height:20px;margin:10px 0 0;color:var(--muted);font-size:.76rem}
-html body #quickBillResult.success{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px;border-radius:6px;background:var(--aqua-pale);color:var(--ink)}
-html body #quickBillResult.success strong,html body #quickBillResult.success b{font-size:.78rem}
-html body #quickBillResult.success span,html body #quickBillResult.success small{color:var(--muted);font-size:.68rem}
-html body #quickBillResult.success b,html body #quickBillResult.success small{text-align:right}
-html body #quickBillResult.error{color:var(--orange);font-weight:700}
-html body .mark{background:var(--aqua)!important;color:#fff!important;box-shadow:4px 4px 0 rgba(98,182,198,.45)!important}
-html body .primary,html body .submit,html body .button.primary{background:var(--aqua)!important;border-color:var(--aqua)!important}
-html body .primary:hover,html body .submit:hover,html body .button.primary:hover{background:var(--aqua-dark)!important}
-html body .stat,html body .panel,html body .box,html body .overview-bill,html body .overview-consumption{border-color:var(--aqua-line)}
-html body .view-tab.active,html body .tab.active,html body .filter.active{background:var(--aqua)!important;color:#fff!important}
-html body .status.paid{background:#daf1ea;color:#16725b}
-html body .status.partial{background:#fff1c9;color:#80611a}
-html body .status.unpaid{background:#ffe8e1;color:#a34e3e}
-html[data-theme=dark] body .quick-bill{background:rgba(34,55,68,.92);border-color:var(--line)}
-html[data-theme=dark] body .quick-bill input{background:#10232d;color:var(--ink);border-color:var(--line)}
-@media(max-width:520px){html body .quick-bill>div{grid-template-columns:1fr}html body .quick-bill button{width:100%}html body #quickBillResult.success{grid-template-columns:1fr}html body #quickBillResult.success b,html body #quickBillResult.success small{text-align:left}}
 @media(max-width:620px){html body .admin-slider-tabs{grid-template-columns:repeat(4,minmax(130px,1fr));overflow-x:auto}html body .payment{grid-template-columns:1fr}html body .payment-actions{justify-content:flex-start}}
 html body .main h1{letter-spacing:0}
 html body .main .eyebrow,html body .hero .eyebrow{letter-spacing:.08em}
