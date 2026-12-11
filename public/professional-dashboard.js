@@ -18,7 +18,9 @@
         <button type="button" data-section="billing"><i>▤</i><span>Bili na mita</span></button>
         <button type="button" data-section="payments"><i>✓</i><span>Malipo</span></button>
         <button type="button" data-section="management"><i>◎</i><span>Wateja / Staff</span></button>
+        <button type="button" data-section="records"><i>▦</i><span>Records / history</span></button>
         <button type="button" data-section="receipts"><i>▧</i><span>Risiti</span></button>
+        <button type="button" data-section="system"><i>◉</i><span>Hali ya mfumo</span></button>
         <button type="button" data-section="audit"><i>◷</i><span>Audit trail</span></button>
       </nav>
       <div class="app-sidebar-user"><strong id="appSidebarName">Admin</strong><small id="appSidebarEmail">Akaunti ya msimamizi</small><div class="app-sidebar-actions"><a href="dashboard.html">Dashboard</a><button type="button" id="appSidebarTheme">Dark</button><button type="button" id="appSidebarLogout">Toka</button></div></div>`;
@@ -39,7 +41,9 @@
       billing: () => shell?.querySelector('.admin-billing-panel'),
       payments: () => [...shell?.querySelectorAll('.panel') || []].find(panel => panel.querySelector('#payments')),
       management: () => shell?.querySelector('.management-panel'),
+      records: () => shell?.querySelector('.admin-existing-bills'),
       receipts: () => shell?.querySelector('.admin-receipts-panel'),
+      system: () => shell?.querySelector('.health-panel'),
       audit: () => shell?.querySelector('.audit-panel')
     };
 
@@ -83,5 +87,20 @@
 
   if (path.endsWith('/dashboard.html') || path === '/dashboard') {
     document.body.classList.add('customer-dashboard-layout');
+
+    const navLabels = {
+      overview: 'Overview',
+      customers: 'Wateja / Profile',
+      bills: 'Bili',
+      payments: 'Malipo / Risiti'
+    };
+    document.querySelectorAll('.customer-nav button[data-nav]').forEach(button => {
+      const label = button.querySelector('span:last-child');
+      if (label && navLabels[button.dataset.nav]) label.textContent = navLabels[button.dataset.nav];
+    });
+
+    const mobileMenu = document.getElementById('customerMobileMenu');
+    const sidebar = document.getElementById('customerSidebar');
+    mobileMenu?.addEventListener('click', () => sidebar?.classList.toggle('open'));
   }
 })();
