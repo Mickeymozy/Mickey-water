@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="sw">
 <head>
+  <script>
+    try {
+      const adminUser = JSON.parse(localStorage.getItem('mickey_user') || '{}');
+      if (adminUser.role === 'admin') location.replace('admin-dashboard.html');
+    } catch (_) {}
+  </script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#24758a"><title>Mickey Water | Admin</title>
   <link rel="manifest" href="manifest.json">

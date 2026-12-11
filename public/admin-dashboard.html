@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#112f38">
+  <title>Mickey Water | Admin Dashboard</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="admin-portal.css">
+  <script>
+    try {
+      const currentUser = JSON.parse(localStorage.getItem('mickey_user') || '{}');
+      if (!localStorage.getItem('mickey_token') || currentUser.role !== 'admin') location.replace(currentUser.role === 'admin' ? 'admin-dashboard.html' : 'index.html');
+    } catch (_) { location.replace('index.html'); }
+  </script>
+</head>
+<body>
+  <script src="admin-portal.js"></script>
+</body>
+</html>

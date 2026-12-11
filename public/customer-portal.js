@@ -92,14 +92,14 @@
       title.textContent = 'Bili zangu'; description.textContent = 'Tafuta na angalia kila bili yako kwa namba ya invoice au mwezi.';
       content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya bili</h2><p id="portalBillsCount">0 bili</p></div></div><div class="portal-filters"><input class="portal-search" id="portalBillSearch" type="search" placeholder="Tafuta invoice, tarehe au hali"><input class="portal-month" id="portalBillMonth" type="month"></div><div id="portalBillsTable">${table(records)}</div></section>`;
       const renderBills = () => {
-        const search = document.getElementById('portalBillSearch').value.trim().toLowerCase();
-        const month = document.getElementById('portalBillMonth').value;
+        const search = document.getElementById('portalBillSearch')?.value.trim().toLowerCase() || '';
+        const month = document.getElementById('portalBillMonth')?.value || '';
         const filtered = [...records].filter(record => (!month || String(record.date).slice(0, 7) === month) && (`${record.invoiceNumber || ''} ${dateLabel(record.date)} ${status(record).label}`.toLowerCase().includes(search))).sort((a, b) => new Date(b.date) - new Date(a.date));
         document.getElementById('portalBillsCount').textContent = `${filtered.length} bili`;
         document.getElementById('portalBillsTable').innerHTML = table(filtered);
       };
-      document.getElementById('portalBillSearch').addEventListener('input', renderBills);
-      document.getElementById('portalBillMonth').addEventListener('change', renderBills);
+      document.getElementById('portalBillSearch')?.addEventListener('input', renderBills);
+      document.getElementById('portalBillMonth')?.addEventListener('change', renderBills);
     }
 
     if (page === 'payments') {

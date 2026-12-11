@@ -4,6 +4,7 @@
   <script>
     try {
       const portalUser = JSON.parse(localStorage.getItem('mickey_user') || '{}');
+      if (portalUser.role === 'admin') location.replace('admin-dashboard.html');
       if (portalUser.role && portalUser.role !== 'admin') location.replace('customer-dashboard.html');
     } catch (_) {}
   </script>
