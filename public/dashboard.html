@@ -29,6 +29,9 @@
   <link rel="stylesheet" href="dashboard-customer.css">
   <link rel="stylesheet" href="dashboard-actions.css">
   <script>
+    location.replace('aqua-flow.html#dashboard');
+  </script>
+  <script>
     document.addEventListener('DOMContentLoaded', () => {
       const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
       const heading = document.querySelector('.hero h1');
