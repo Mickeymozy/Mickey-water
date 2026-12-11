@@ -26,6 +26,7 @@
   </style>
   <link rel="stylesheet" href="portal-refresh.css">
   <link rel="stylesheet" href="modern-ui.css">
+  <link rel="stylesheet" href="dashboard-customer.css">
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
@@ -45,7 +46,18 @@
   </script>
   </head>
 <body>
+  <aside class="customer-sidebar" id="customerSidebar">
+    <div class="customer-brand"><span class="customer-brand-mark">MW</span><div>Mickey Water<small style="display:block;color:#9298b1;font-size:.62rem;margin-top:3px">Customer Portal</small></div></div>
+    <nav class="customer-nav" aria-label="Dashboard navigation">
+      <button type="button" class="active" data-nav="overview"><span class="customer-nav-icon">⌂</span><span>Overview</span></button>
+      <button type="button" data-nav="customers"><span class="customer-nav-icon">◉</span><span>Wateja</span></button>
+      <button type="button" data-nav="bills"><span class="customer-nav-icon">▤</span><span>Bills</span></button>
+      <button type="button" data-nav="payments"><span class="customer-nav-icon">✓</span><span>Malipo</span></button>
+    </nav>
+    <div class="customer-sidebar-bottom"><div class="customer-user"><span class="customer-user-avatar" id="sidebarAvatar">M</span><div><strong id="sidebarName">Mtumiaji</strong><small id="sidebarRole">Akaunti</small></div></div></div>
+  </aside>
   <main class="shell">
+  <div class="customer-mobile-bar"><button type="button" class="customer-mobile-menu" id="customerMobileMenu" aria-label="Open navigation">☰</button></div>
   <style>
     body{position:relative;overflow-x:hidden}
     body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;background-image:linear-gradient(rgba(31,41,55,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(31,41,55,.035) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
@@ -70,6 +82,13 @@
       <div class="panel"><div class="panel-head"><div><h2>Historia ya bills</h2><p id="accountName">Bills zako zote sehemu moja.</p></div></div><div class="toolbar"><input id="search" placeholder="Tafuta jina au simu..."><button class="filter active" data-filter="all">Zote</button><button class="filter" data-filter="unpaid">Deni</button><button class="filter" data-filter="paid">Zimelipwa</button></div><div id="records"><div class="empty">Inapakia bills...</div></div></div>
     </section>
   </main><div class="toast" id="toast"></div><div class="profile-modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="profile-dialog"><button class="profile-close" id="profileClose" aria-label="Funga">&times;</button><div id="profileContent"></div></div></div><div class="receipt-modal" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="receiptTitle"><div class="receipt-dialog"><button class="profile-close" id="receiptClose" aria-label="Funga">&times;</button><p class="profile-kicker">TUMA RISITI</p><h2 id="receiptTitle">Namba ya kutuma risiti</h2><p class="receipt-help">Weka namba nyingine au acha namba ya mteja iliyopo.</p><form id="receiptForm"><label for="receiptPhone">Namba ya simu</label><input id="receiptPhone" type="tel" autocomplete="tel" placeholder="0712 345 678"><div class="receipt-actions"><button type="button" class="action" id="receiptCancel">Ghairi</button><button type="submit" class="primary">Tuma risiti</button></div></form></div></div>
+<script>
+document.body.classList.add('customer-dashboard');
+const customerTitle=document.createElement('section');customerTitle.className='customer-page-title';customerTitle.innerHTML='<h1>Wateja wako</h1><p>Fuatilia wateja, bills, malipo na hali za akaunti.</p>';const topbar=document.querySelector('.topbar');topbar.after(customerTitle);
+const sidebarUser=JSON.parse(localStorage.getItem('mickey_user')||'{}');document.getElementById('sidebarName').textContent=sidebarUser.name||'Mtumiaji';document.getElementById('sidebarAvatar').textContent=(sidebarUser.name||'M').charAt(0).toUpperCase();document.getElementById('sidebarRole').textContent=sidebarUser.role==='admin'?'Admin':'Customer';
+document.getElementById('customerMobileMenu').onclick=()=>document.getElementById('customerSidebar').classList.toggle('open');
+document.querySelectorAll('.customer-nav button').forEach(button=>button.onclick=()=>{document.querySelectorAll('.customer-nav button').forEach(item=>item.classList.remove('active'));button.classList.add('active');document.getElementById('customerSidebar').classList.remove('open');if(button.dataset.nav==='bills'||button.dataset.nav==='overview')document.querySelector('.view-tab[data-view="newBillPanel"]')?.click();else if(button.dataset.nav==='payments')document.querySelector('[data-activity-view="receipts"]')?.click();else document.querySelector('.view-tab[data-view="historyPanel"]')?.click();document.querySelector('.workspace')?.scrollIntoView({behavior:'smooth',block:'start'})});
+</script>
 <script>
 const token=localStorage.getItem('mickey_token'),user=JSON.parse(localStorage.getItem('mickey_user')||'{}');if(!token)location.href='index.html';let sessionRedirected=false;const authenticatedFetch=window.fetch.bind(window);window.fetch=async(...args)=>{const response=await authenticatedFetch(...args);if(response.status===401&&!sessionRedirected){sessionRedirected=true;localStorage.clear();location.href='index.html'}return response};
 const state={records:[],filter:'all'};const $=id=>document.getElementById(id);const money=value=>'TZS '+Number(value||0).toLocaleString('sw-TZ');function paymentStatus(record){const approved=(record.payments||[]).filter(item=>item.status==='approved').reduce((sum,item)=>sum+Number(item.amount||0),0);if(approved>=Number(record.total||0))return {label:'Imelipwa',icon:'✓',className:'paid'};if(approved>0)return {label:'Imelipwa nusu',icon:'½',className:'partial'};return {label:'Haijalipwa',icon:'!',className:'unpaid'}}
