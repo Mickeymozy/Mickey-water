@@ -90,9 +90,8 @@
 
     const navLabels = {
       overview: 'Overview',
-      customers: 'Wateja / Profile',
-      bills: 'Bili',
-      payments: 'Malipo / Risiti'
+      bills: 'Bili Zangu',
+      payments: 'Malipo & Risiti'
     };
     document.querySelectorAll('.customer-nav button[data-nav]').forEach(button => {
       const label = button.querySelector('span:last-child');
@@ -102,5 +101,27 @@
     const mobileMenu = document.getElementById('customerMobileMenu');
     const sidebar = document.getElementById('customerSidebar');
     mobileMenu?.addEventListener('click', () => sidebar?.classList.toggle('open'));
+
+    if (user.role !== 'admin') {
+      document.querySelectorAll('[data-view="newBillPanel"], [data-view="billPanel"], .modern-dashboard-quick').forEach(element => element.remove());
+      const billForm = document.getElementById('billForm');
+      if (billForm) {
+        billForm.hidden = true;
+        billForm.addEventListener('submit', event => {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }, true);
+      }
+
+      document.querySelectorAll('[data-view="historyPanel"]').forEach(tab => {
+        tab.textContent = 'Historia ya bili';
+      });
+      document.querySelectorAll('[data-view="receiptsPanel"]').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelector('[data-activity-view="receipts"]')?.click();
+          document.querySelector('.workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+    }
   }
 })();
