@@ -28,9 +28,7 @@
   <link rel="stylesheet" href="modern-ui.css">
   <link rel="stylesheet" href="dashboard-customer.css">
   <link rel="stylesheet" href="dashboard-actions.css">
-  <script>
-    location.replace('aqua-flow.html#dashboard');
-  </script>
+  <link rel="stylesheet" href="aqua-pages.css">
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
@@ -60,7 +58,7 @@
     </nav>
     <div class="customer-sidebar-bottom"><div class="customer-user"><span class="customer-user-avatar" id="sidebarAvatar">M</span><div><strong id="sidebarName">Mtumiaji</strong><small id="sidebarRole">Akaunti</small></div></div></div>
   </aside>
-  <main class="shell">
+  <main class="shell aqua-shell-shift">
   <div class="customer-mobile-bar"><button type="button" class="customer-mobile-menu" id="customerMobileMenu" aria-label="Open navigation">☰</button></div>
   <style>
     body{position:relative;overflow-x:hidden}
@@ -94,6 +92,7 @@ document.getElementById('customerMobileMenu').onclick=()=>document.getElementByI
 document.querySelectorAll('.customer-nav button').forEach(button=>button.onclick=()=>{document.querySelectorAll('.customer-nav button').forEach(item=>item.classList.remove('active'));button.classList.add('active');document.getElementById('customerSidebar').classList.remove('open');if(button.dataset.nav==='bills'||button.dataset.nav==='overview')document.querySelector('.view-tab[data-view="newBillPanel"]')?.click();else if(button.dataset.nav==='payments')document.querySelector('[data-activity-view="receipts"]')?.click();else document.querySelector('.view-tab[data-view="historyPanel"]')?.click();document.querySelector('.workspace')?.scrollIntoView({behavior:'smooth',block:'start'})});
 </script>
 <script>
+document.body.insertAdjacentHTML('beforeend','<aside class="aqua-context" id="dashboardAquaContext"><article class="context-card"><h3>Live Activity Feed</h3><div class="context-feed"><div class="context-feed-row"><i class="context-dot"></i><div><strong>Payment synchronized</strong><small>Billing ledger · Just now</small></div></div><div class="context-feed-row"><i class="context-dot warn"></i><div><strong>Usage reading submitted</strong><small>Meter activity · 10 min ago</small></div></div><div class="context-feed-row"><i class="context-dot danger"></i><div><strong>Overdue alert</strong><small>Ilala zone · 28 min ago</small></div></div></div></article><article class="context-card"><h3>Admin Quick Controls</h3><button class="button" style="width:100%;margin:4px 0">User access</button><button class="button" style="width:100%;margin:4px 0">Feature flags</button><button class="button" style="width:100%;margin:4px 0">Gateway status</button></article></aside>');
 const token=localStorage.getItem('mickey_token'),user=JSON.parse(localStorage.getItem('mickey_user')||'{}');if(!token)location.href='index.html';let sessionRedirected=false;const authenticatedFetch=window.fetch.bind(window);window.fetch=async(...args)=>{const response=await authenticatedFetch(...args);if(response.status===401&&!sessionRedirected){sessionRedirected=true;localStorage.clear();location.href='index.html'}return response};
 const state={records:[],filter:'all'};const $=id=>document.getElementById(id);const money=value=>'TZS '+Number(value||0).toLocaleString('sw-TZ');function paymentStatus(record){const approved=(record.payments||[]).filter(item=>item.status==='approved').reduce((sum,item)=>sum+Number(item.amount||0),0);if(approved>=Number(record.total||0))return {label:'Imelipwa',icon:'✓',className:'paid'};if(approved>0)return {label:'Imelipwa nusu',icon:'½',className:'partial'};return {label:'Haijalipwa',icon:'!',className:'unpaid'}}
 function latestApprovedPayment(record){return (record.payments||[]).filter(item=>item.status==='approved').slice(-1)[0] || null;}function recalculateRecordStatus(record){const approved=(record.payments||[]).filter(item=>item.status==='approved').reduce((sum,item)=>sum+Number(item.amount||0),0);record.status=approved>=Number(record.total||0)?'Imelipwa':approved>0?'Imelipwa nusu':'Haijalipwa';return record.status;}
