@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="portal-refresh.css">
   <link rel="stylesheet" href="modern-ui.css">
   <link rel="stylesheet" href="dashboard-customer.css">
+  <link rel="stylesheet" href="dashboard-actions.css">
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
@@ -104,7 +105,7 @@ function openCustomerProfile(id){const record=findRecord(id);if(!record)return;c
 function closeCustomerProfile(){$('profileModal').classList.remove('show')}
 let receiptRequest=null;function reminderText(record){return `MICKEY WATER | KUMBUSHO\nNdugu ${record.customerName.toUpperCase()}, bill yako ya ${money(record.total)} bado haijalipwa. Tafadhali lipa kwa wakati. Asante, Mickey Water.`}function findRecord(id){return state.records.find(record=>record._id===id)}function sendBill(id,channel){const record=findRecord(id);if(record)sendMessage(record,billText(record),channel)}function sendReminder(id){const record=findRecord(id);if(record)sendMessage(record,reminderText(record),'sms')}function sendReceipt(id,channel){const record=findRecord(id);const payment=record&&((record.payments||[]).filter(p=>p.status==='approved').slice(-1)[0]);if(!record||!payment)return;receiptRequest={record,payment,channel};$('receiptPhone').value=record.phone||'';$('receiptModal').classList.add('show');setTimeout(()=>$('receiptPhone').focus(),0)}function closeReceiptDialog(){$('receiptModal').classList.remove('show');receiptRequest=null}function payById(id){const record=findRecord(id);if(record)pay(record)}function editRecordById(id){if(typeof editBillRecord==='function')editBillRecord(id)}
 async function pay(record){const submittedTotal=(record.payments||[]).filter(payment=>payment.status==='pending'||payment.status==='approved').reduce((sum,payment)=>sum+Number(payment.amount||0),0);const remainingDebt=Math.max(0,Number(record.total||0)-submittedTotal);if(remainingDebt<=0)return toast('Hakuna deni lililobaki kwenye bill hii');const amount=prompt(`Kiasi kilicholipwa (deni lililobaki: ${money(remainingDebt)}):`,remainingDebt);if(amount===null)return;const value=Number(amount);if(!Number.isFinite(value)||value<=0||value>remainingDebt)return toast(`Weka kiasi kisichozidi ${money(remainingDebt)}`);const reference=prompt('Rejea ya malipo (hiari):','');const res=await fetch(`/api/records/${record._id}/payments`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({amount:value,reference:reference||''})});const data=await res.json();if(!res.ok)return toast(data.message||'Malipo hayakuhifadhiwa');toast('Malipo yamewasilishwa kwa idhini ya admin');await load()}
-$('billForm').onsubmit=async e=>{e.preventDefault();const body={customerName:$('customerName').value.trim(),phone:$('phoneNumber').value.trim(),prevReading:Number($('prevReading').value),currReading:Number($('currReading').value),pricePerUnit:Number($('pricePerUnit').value),date:$('recordDate').value};if(body.currReading<body.prevReading)return toast('Usomaji wa sasa hauwezi kuwa chini ya wa nyuma');try{const res=await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(body)});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.message||'Bill haijahifadhiwa');toast('Bill imehifadhiwa');$('billForm').reset();$('pricePerUnit').value=2000;$('recordDate').value=new Date().toISOString().slice(0,10);updatePreview();await load()}catch(error){toast(error.message||'Server haipatikani')}};
+$('billForm').addEventListener('submit',e=>{e.preventDefault();const prev=Number($('prevReading').value),curr=Number($('currReading').value);if(curr<prev){e.stopImmediatePropagation();toast('Usomaji wa sasa hauwezi kuwa chini ya wa nyuma')}});
 ['customerName','prevReading','currReading','pricePerUnit'].forEach(id=>$(id).addEventListener('input',updatePreview));$('search').addEventListener('input',render);document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.filter=b.dataset.filter;render()});$('logout').onclick=()=>{localStorage.clear();location.href='index.html'};$('accountName').textContent=`Akaunti ya ${user.name||'mtumiaji'} · bills zako zote sehemu moja.`;$('recordDate').value=new Date().toISOString().slice(0,10);updatePreview();load();setInterval(()=>{if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const debtField=document.createElement('div');debtField.className='field';debtField.innerHTML='<label>Deni la nyuma (TZS)</label><input id="previousDebt" type="number" min="0" value="0" required>';document.getElementById('recordDate').closest('.field').before(debtField);
 const originalFetch=window.fetch;window.fetch=async(url,options={})=>{if(url==='/api/records'&&options.method==='POST'&&options.body){const payload=JSON.parse(options.body);payload.previousDebt=Number(document.getElementById('previousDebt').value||0);options.body=JSON.stringify(payload)}return originalFetch(url,options)};
@@ -115,7 +116,19 @@ async function deleteAccount(){if(!confirm('Futa akaunti yako pamoja na records 
 const accountButton=document.createElement('button');accountButton.className='logout danger-action';accountButton.textContent='Futa akaunti';accountButton.onclick=deleteAccount;document.getElementById('accountActions').prepend(accountButton);
 const accountLabel=document.getElementById('accountLabel'),accountAvatar=document.getElementById('accountAvatar'),accountName=user.name||'Mtumiaji';accountLabel.textContent=accountName;accountAvatar.textContent=accountName.charAt(0).toUpperCase();
 if(user.role==='admin'){const adminLink=document.createElement('a');adminLink.className='logout admin-action';adminLink.textContent='Admin';adminLink.href='admin.html';document.getElementById('accountActions').prepend(adminLink)}
-</script><style>
+</script>
+<script>
+(()=>{
+  const styleReady=()=>document.querySelector('#billForm')?.querySelector('[type="submit"]');
+  const submit=styleReady();
+  if(submit&&!submit.dataset.modernized){submit.dataset.modernized='true';submit.classList.add('bill-submit')}
+  const units=$('currReading')&&$('prevReading')?()=>Math.max(0,Number($('currReading').value||0)-Number($('prevReading').value||0)):()=>0;
+  const refreshUnits=()=>{const currUnits=units();const el=document.querySelector('.bill-unit-summary');if(el)el.textContent=`${currUnits.toLocaleString('en-US')} m³`};
+  const form=document.querySelector('#billForm');if(form&&!form.querySelector('.bill-unit-summary')){const summary=document.createElement('div');summary.className='bill-unit-summary-wrap';summary.innerHTML='<span>Matumizi yaliyokokotolewa</span><strong class="bill-unit-summary">0 m³</strong>';form.insertBefore(summary,form.querySelector('.total-line'));['currReading','prevReading'].forEach(id=>$(id)?.addEventListener('input',refreshUnits))}refreshUnits();
+  const paymentEntry=document.querySelector('#paymentEntryForm');if(paymentEntry){paymentEntry.classList.add('payment-entry-modern')}
+})();
+</script>
+<style>
   .topbar{padding-bottom:18px;border-bottom:1px solid var(--line)}
   .toolbar{align-items:center}.toolbar .date-filter{max-width:150px;min-width:125px}
   .utility-bar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-8px 0 18px}
@@ -720,6 +733,32 @@ const dashboardSmsModeControl=$('smsMode');if(dashboardSmsModeControl){dashboard
   const style = document.createElement('style');
   style.textContent = '.payment-presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.payment-presets button{min-height:34px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--teal-dark);font:700 .68rem Arial,sans-serif}.payment-presets button:hover{border-color:var(--teal);background:rgba(36,117,138,.08)}';
   document.head.append(style);
+})();
+
+(() => {
+  const wrapActions = () => document.querySelectorAll('.record-actions').forEach(actions => {
+    if (actions.querySelector('.record-action-menu')) return;
+    const menu = document.createElement('details');
+    menu.className = 'record-action-menu';
+    menu.innerHTML = '<summary aria-label="Vitendo zaidi">Vitendo</summary><div class="record-action-menu-content"></div>';
+    const content = menu.querySelector('.record-action-menu-content');
+    [...actions.querySelectorAll('.action')].forEach(button => {
+      if (button.classList.contains('pay') || button.classList.contains('reminder')) return;
+      content.append(button);
+    });
+    actions.append(menu);
+  });
+  wrapActions();
+  const recordsContainer = document.getElementById('records');
+  if (recordsContainer) new MutationObserver(wrapActions).observe(recordsContainer,{childList:true,subtree:true});
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.record-action-menu')) {
+      document.querySelectorAll('.record-action-menu[open]').forEach(menu => menu.open = false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') document.querySelectorAll('.record-action-menu[open]').forEach(menu => menu.open = false);
+  });
 })();
 </script>
 </body></html>
