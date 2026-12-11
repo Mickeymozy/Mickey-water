@@ -37,6 +37,7 @@
     .shell{max-width:1280px;padding-left:clamp(18px,4vw,56px);padding-right:clamp(18px,4vw,56px)}.top{min-height:58px}.brand{letter-spacing:.01em}.actions .button{min-height:40px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stat{min-height:116px;display:flex;flex-direction:column;justify-content:center}.panel{min-width:0}.panel h2{margin-bottom:8px}.health-item{min-height:76px;display:flex;flex-direction:column;justify-content:center}.button:disabled{opacity:.55;cursor:wait;transform:none}.payment-actions .button{min-height:40px}@media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.top{gap:18px}.panel{padding:22px}}@media(max-width:420px){.stats{grid-template-columns:1fr}.actions{width:100%}.actions .button{flex:1;text-align:center}}
   </style>
   <link rel="stylesheet" href="portal-refresh.css">
+  <link rel="stylesheet" href="professional-dashboard.css">
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const header = document.querySelector('.top');
@@ -246,6 +247,7 @@ const adminSmsModeControl=document.createElement('label');adminSmsModeControl.cl
 })();
 </script>
 <script src="portal-admin-refresh.js"></script>
+<script src="professional-dashboard.js"></script>
 <script>
 (() => {
   const shell = document.querySelector('.shell');
