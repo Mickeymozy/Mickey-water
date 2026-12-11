@@ -1,6 +1,6 @@
 (() => {
   const path = location.pathname.toLowerCase();
-  if (!path.endsWith('/dashboard.html') && path !== '/dashboard') return;
+  if (!path.endsWith('/dashboard.html') && !path.endsWith('/customer-dashboard.html') && path !== '/dashboard' && path !== '/customer-dashboard') return;
 
   const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
   if (!user.role || user.role === 'admin') return;

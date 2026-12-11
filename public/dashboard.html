@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="sw">
 <head>
+  <script>
+    try {
+      const portalUser = JSON.parse(localStorage.getItem('mickey_user') || '{}');
+      if (portalUser.role && portalUser.role !== 'admin') location.replace('customer-dashboard.html');
+    } catch (_) {}
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#24758a"><link rel="manifest" href="manifest.json">
   <title>Mickey Water | Bills</title>

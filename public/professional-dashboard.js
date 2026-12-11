@@ -2,6 +2,8 @@
   const path = location.pathname.toLowerCase();
   const user = JSON.parse(localStorage.getItem('mickey_user') || '{}');
 
+  if (path.endsWith('/admin.html') || path === '/admin') return;
+
   if (path.endsWith('/admin.html') || path === '/admin') {
     document.body.classList.add('admin-dashboard-layout');
 
