@@ -139,6 +139,14 @@ router.get('/customers', async (req, res) => {
         if (error.code !== 11000) throw error;
       }
     }
+    if (req.user.role !== 'admin') {
+      const ownName = String(req.user.name || '').trim().toLowerCase();
+      const ownCustomer = ownName
+        ? customers.find(customer => String(customer.name || '').trim().toLowerCase() === ownName)
+        : null;
+      return res.json(ownCustomer ? [{ ...ownCustomer, registered: true }] : []);
+    }
+
     for (const customer of customers) {
       await Record.updateMany(
         { $and: [phoneQuery(customer.phone), { $or: [{ customerId: { $exists: false } }, { customerId: null }] }] },
@@ -255,6 +263,11 @@ router.get('/', async (req, res) => {
     const { search, month, year } = req.query;
     const query = {};
 
+    if (req.user.role !== 'admin') {
+      query.customerName = new RegExp(`^${escapeRegExp(req.user.name || '')}$`, 'i');
+      if (!req.user.name) return res.json([]);
+    }
+
     if (search) {
       query.$or = [
         { customerName: new RegExp(escapeRegExp(search), 'i') },
@@ -345,6 +358,9 @@ router.post('/:id/payments', async (req, res) => {
     const { amount, reference, note } = req.body;
     const record = await Record.findById(req.params.id);
     if (!record) return res.status(404).json({ message: 'Bill haipo' });
+    if (req.user.role !== 'admin' && String(record.customerName).trim().toLowerCase() !== String(req.user.name || '').trim().toLowerCase()) {
+      return res.status(403).json({ message: 'Bili hii haipo kwenye akaunti yako' });
+    }
     const paymentAmount = Number(amount);
     if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
       return res.status(400).json({ message: 'Weka kiasi sahihi cha malipo' });

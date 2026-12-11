@@ -14,8 +14,9 @@ async function authMiddleware(req, res, next) {
     const payload = jwt.verify(token, JWT_SECRET);
     if (payload.type && payload.type !== 'access') return res.status(401).json({ message: 'Token si sahihi' });
     if (req.originalUrl.split('?')[0] !== '/api/health') {
-      const account = await User.findById(payload.userId).select('email role active');
+      const account = await User.findById(payload.userId).select('name email role active');
       if (!account || account.active === false) return res.status(401).json({ message: 'Akaunti imezimwa au haipatikani' });
+      payload.name = account.name;
       payload.email = account.email;
       payload.role = account.role;
     }
