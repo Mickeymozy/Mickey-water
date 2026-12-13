@@ -166,7 +166,7 @@
   }
 
   function renderReceipts(content) {
-    content.innerHTML = `<section class="admin-panel"><div class="admin-panel-head"><div><h2>Risiti za malipo</h2><p>Malipo yote yaliyothibitishwa</p></div><button type="button" class="admin-button primary" id="printAllAdminReceipts">Print risiti zinazoonekana</button></div><div class="admin-filters"><input class="admin-search" id="adminReceiptSearch" type="search" placeholder="Tafuta mteja, invoice au risiti"><input class="admin-month" id="adminReceiptMonth" type="month"></div><div id="adminReceiptTable"></div></section>`;
+    content.innerHTML = `<section class="admin-panel"><div class="admin-panel-head"><div><h2>Risiti za malipo</h2><p>Malipo yote yaliyothibitishwa</p></div><button type="button" class="admin-button primary" id="printAllAdminReceipts">Chapisha risiti zote za mwezi</button></div><div class="admin-filters"><input class="admin-search" id="adminReceiptSearch" type="search" placeholder="Tafuta mteja, invoice au risiti"><input class="admin-month" id="adminReceiptMonth" type="month" aria-label="Chagua mwezi wa kuchapisha"></div><div id="adminReceiptTable"></div></section>`;
     const render = () => {
       const search = document.getElementById('adminReceiptSearch')?.value.trim().toLowerCase() || '';
       const month = document.getElementById('adminReceiptMonth')?.value || '';
@@ -176,9 +176,23 @@
         return (!month || paymentMonth === month) && `${record.customerName} ${record.invoiceNumber || ''} ${payment.receiptNumber || ''}`.toLowerCase().includes(search);
       }).sort((a, b) => new Date(b.payment.approvedAt || b.payment.submittedAt) - new Date(a.payment.approvedAt || a.payment.submittedAt));
       document.getElementById('adminReceiptTable').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Risiti / Invoice</th><th>Mteja</th><th>Tarehe</th><th>Kiasi</th><th></th></tr></thead><tbody>${visible.map(({ record, payment }) => `<tr><td>${escapeText(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</td><td>${escapeText(record.customerName)}</td><td>${dateLabel(payment.approvedAt || payment.submittedAt || record.date)}</td><td>${money(payment.amount)}</td><td><button type="button" class="admin-button" data-print-record="${record._id}" data-payment-id="${payment._id}">Print</button></td></tr>`).join('') || '<tr><td colspan="5"><div class="admin-empty">Hakuna risiti</div></td></tr>'}</tbody></table></div>`;
-      document.getElementById('printAllAdminReceipts').onclick = () => {
-        if (!visible.length) return showAdminToast('Hakuna risiti za kuchapisha');
-        if (!window.MickeyReceiptPrinter.printMany(visible)) showAdminToast('Ruhusu dirisha la kuchapisha');
+      document.getElementById('printAllAdminReceipts').onclick = async event => {
+        const selectedMonth = document.getElementById('adminReceiptMonth').value;
+        if (!selectedMonth) return showAdminToast('Chagua mwezi kwanza ili kuchapisha risiti zake zote');
+        const button = event.currentTarget;
+        const originalLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Inakusanya risiti...';
+        try {
+          const receipts = await api(`/api/records/receipts?month=${encodeURIComponent(selectedMonth)}`);
+          if (!receipts.length) return showAdminToast('Hakuna risiti za mwezi uliochagua');
+          if (!window.MickeyReceiptPrinter.printMany(receipts)) showAdminToast('Ruhusu dirisha la kuchapisha');
+        } catch (error) {
+          showAdminToast(error.message);
+        } finally {
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
       };
     };
     render();

@@ -291,6 +291,51 @@ router.get('/', async (req, res) => {
   }
 });
 
+router.get('/receipts', adminMiddleware, async (req, res) => {
+  try {
+    const month = String(req.query.month || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return res.status(400).json({ message: 'Chagua mwezi sahihi wa risiti.' });
+    }
+
+    const records = await Record.find({ 'payments.status': 'approved' })
+      .select('invoiceNumber customerName phone total date payments')
+      .lean();
+    const receipts = [];
+
+    for (const record of records) {
+      const approvedPayments = (record.payments || [])
+        .filter(payment => payment.status === 'approved')
+        .sort((a, b) => new Date(a.approvedAt || a.submittedAt || record.date) - new Date(b.approvedAt || b.submittedAt || record.date));
+      let paidToDate = 0;
+
+      for (const payment of approvedPayments) {
+        paidToDate += Number(payment.amount || 0);
+        const receiptDate = payment.approvedAt || payment.submittedAt || record.date;
+        if (new Date(receiptDate).toISOString().slice(0, 7) !== month) continue;
+
+        receipts.push({
+          record: {
+            _id: record._id,
+            invoiceNumber: record.invoiceNumber,
+            customerName: record.customerName,
+            phone: record.phone,
+            total: record.total
+          },
+          payment,
+          balanceAfter: Math.max(0, Number(record.total || 0) - paidToDate)
+        });
+      }
+    }
+
+    receipts.sort((a, b) => new Date(a.payment.approvedAt || a.payment.submittedAt) - new Date(b.payment.approvedAt || b.payment.submittedAt));
+    res.json(receipts);
+  } catch (error) {
+    console.error('Receipt lookup failed:', error.message);
+    res.status(500).json({ message: 'Imeshindikana kupata risiti za mwezi huu.' });
+  }
+});
+
 router.put('/:id', adminMiddleware, async (req, res) => {
   try {
     const { customerName, phone, customerId, prevReading, currReading, pricePerUnit, previousDebt = 0, date } = req.body;
