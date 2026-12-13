@@ -3,7 +3,7 @@ const Record = require('../models/Record');
 const Customer = require('../models/Customer');
 const AuditLog = require('../models/AuditLog');
 const { authMiddleware, adminMiddleware } = require('../middleware/auth');
-const { sendSMS } = require('../services/sms');
+const { sendSMS, smsErrorStatus } = require('../services/sms');
 
 const router = express.Router();
 
@@ -184,8 +184,7 @@ router.post('/send-csv', adminMiddleware, async (req, res) => {
     res.json({ message: 'CSV imetumwa kwa SMS', result });
   } catch (error) {
     console.error('CSV SMS send failed:', error.message);
-    const status = error.status === 429 ? 429 : error.code === 'SMS_NOT_CONFIGURED' || error.code === 'SMS_PROVIDER_ERROR' ? 503 : 400;
-    res.status(status).json({ message: error.message });
+    res.status(smsErrorStatus(error)).json({ message: error.message });
   }
 });
 
@@ -297,38 +296,43 @@ router.get('/receipts', adminMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Chagua mwezi sahihi wa risiti.' });
     }
 
-    const records = await Record.find({ 'payments.status': 'approved' })
-      .select('invoiceNumber customerName phone total date payments')
+    const [year, monthNumber] = month.split('-').map(Number);
+    const start = new Date(Date.UTC(year, monthNumber - 1, 1));
+    const end = new Date(Date.UTC(year, monthNumber, 1));
+    const records = await Record.find({ date: { $gte: start, $lt: end } })
+      .select('invoiceNumber customerName phone total date dueDate prevReading currReading units pricePerUnit previousDebt currentBill payments')
       .lean();
-    const receipts = [];
-
-    for (const record of records) {
+    const monthlyBills = records.map(record => {
       const approvedPayments = (record.payments || [])
         .filter(payment => payment.status === 'approved')
         .sort((a, b) => new Date(a.approvedAt || a.submittedAt || record.date) - new Date(b.approvedAt || b.submittedAt || record.date));
-      let paidToDate = 0;
+      const paidTotal = approvedPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      const balanceAfter = Math.max(0, Number(record.total || 0) - paidTotal);
 
-      for (const payment of approvedPayments) {
-        paidToDate += Number(payment.amount || 0);
-        const receiptDate = payment.approvedAt || payment.submittedAt || record.date;
-        if (new Date(receiptDate).toISOString().slice(0, 7) !== month) continue;
+      return {
+        record: {
+          _id: record._id,
+          invoiceNumber: record.invoiceNumber,
+          customerName: record.customerName,
+          phone: record.phone,
+          total: record.total,
+          date: record.date,
+          dueDate: record.dueDate,
+          prevReading: record.prevReading,
+          currReading: record.currReading,
+          units: record.units,
+          pricePerUnit: record.pricePerUnit,
+          previousDebt: record.previousDebt,
+          currentBill: record.currentBill
+        },
+        payment: approvedPayments[approvedPayments.length - 1] || null,
+        paidTotal,
+        balanceAfter,
+        status: balanceAfter === 0 ? 'Imelipwa' : paidTotal > 0 ? 'Imelipwa sehemu' : 'Haijalipwa'
+      };
+    }).sort((a, b) => new Date(a.record.date) - new Date(b.record.date));
 
-        receipts.push({
-          record: {
-            _id: record._id,
-            invoiceNumber: record.invoiceNumber,
-            customerName: record.customerName,
-            phone: record.phone,
-            total: record.total
-          },
-          payment,
-          balanceAfter: Math.max(0, Number(record.total || 0) - paidToDate)
-        });
-      }
-    }
-
-    receipts.sort((a, b) => new Date(a.payment.approvedAt || a.payment.submittedAt) - new Date(b.payment.approvedAt || b.payment.submittedAt));
-    res.json(receipts);
+    res.json(monthlyBills);
   } catch (error) {
     console.error('Receipt lookup failed:', error.message);
     res.status(500).json({ message: 'Imeshindikana kupata risiti za mwezi huu.' });
@@ -392,8 +396,7 @@ router.post('/:id/messages', async (req, res) => {
     res.json({ message: 'Ujumbe umetumwa', result });
   } catch (error) {
     console.error('SMS send failed:', error.message);
-    const status = error.status === 429 ? 429 : error.code === 'SMS_NOT_CONFIGURED' || error.code === 'SMS_PROVIDER_ERROR' ? 503 : 400;
-    res.status(status).json({ message: error.message });
+    res.status(smsErrorStatus(error)).json({ message: error.message });
   }
 });
 

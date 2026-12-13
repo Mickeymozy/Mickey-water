@@ -8,7 +8,7 @@ const { authMiddleware, adminMiddleware } = require('../middleware/auth');
 const AuditLog = require('../models/AuditLog');
 const RefreshToken = require('../models/RefreshToken');
 const RegistrationOTP = require('../models/RegistrationOTP');
-const { sendSMS } = require('../services/sms');
+const { sendSMS, smsErrorStatus } = require('../services/sms');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
@@ -175,8 +175,7 @@ router.post('/register/request-otp', async (req, res) => {
       await sendSMS(phone, `Mickey Water: Namba yako ya uthibitisho ni ${otp}. Inaisha baada ya dakika 5.`);
     } catch (error) {
       await RegistrationOTP.deleteOne({ _id: challenge._id });
-      const status = error.code === 'SMS_NOT_CONFIGURED' ? 503 : error.status === 429 ? 429 : 503;
-      return res.status(status).json({ message: error.message || 'Imeshindikana kutuma OTP kwa sasa.' });
+      return res.status(smsErrorStatus(error)).json({ message: error.message || 'Imeshindikana kutuma OTP kwa sasa.' });
     }
 
     res.status(202).json({ message: `OTP imetumwa kwenye namba inayoishia ${phone.slice(-3)}. Itumie ndani ya dakika 5.` });

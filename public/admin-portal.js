@@ -64,14 +64,19 @@
   function approved(record) { return (record.payments || []).filter(payment => payment.status === 'approved').reduce((sum, payment) => sum + Number(payment.amount || 0), 0); }
   function recordStatus(record) { const paid = approved(record); if (paid >= Number(record.total || 0)) return { label:'Imelipwa', className:'paid' }; if (paid > 0) return { label:'Imelipwa sehemu', className:'partial' }; return { label:'Haijalipwa', className:'unpaid' }; }
 
-  function receiptEntries(record) {
-    let paid = 0;
-    return (record.payments || []).filter(payment => payment.status === 'approved')
-      .sort((a, b) => new Date(a.approvedAt || a.submittedAt) - new Date(b.approvedAt || b.submittedAt))
-      .map(payment => {
-        paid += Number(payment.amount || 0);
-        return { record, payment, balanceAfter: Math.max(0, Number(record.total || 0) - paid) };
-      });
+  function billSummaryEntry(record) {
+    const approvedPayments = (record.payments || [])
+      .filter(payment => payment.status === 'approved')
+      .sort((a, b) => new Date(a.approvedAt || a.submittedAt) - new Date(b.approvedAt || b.submittedAt));
+    const paidTotal = approvedPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+    const balanceAfter = Math.max(0, Number(record.total || 0) - paidTotal);
+    return {
+      record,
+      payment: approvedPayments[approvedPayments.length - 1] || null,
+      paidTotal,
+      balanceAfter,
+      status: balanceAfter === 0 ? 'Imelipwa' : paidTotal > 0 ? 'Imelipwa sehemu' : 'Haijalipwa'
+    };
   }
 
   async function loadAll() {
@@ -187,26 +192,25 @@
   }
 
   function renderReceipts(content) {
-    content.innerHTML = `<section class="admin-panel"><div class="admin-panel-head"><div><h2>Risiti za malipo</h2><p>Malipo yote yaliyothibitishwa</p></div><button type="button" class="admin-button primary" id="printAllAdminReceipts">Chapisha risiti zote za mwezi</button></div><div class="admin-filters"><input class="admin-search" id="adminReceiptSearch" type="search" placeholder="Tafuta mteja, invoice au risiti"><input class="admin-month" id="adminReceiptMonth" type="month" aria-label="Chagua mwezi wa kuchapisha"></div><div id="adminReceiptTable"></div></section>`;
+    content.innerHTML = `<section class="admin-panel"><div class="admin-panel-head"><div><h2>Risiti na bili</h2><p>Bili zilizolipwa, zilizolipwa sehemu na zisizolipwa</p></div><button type="button" class="admin-button primary" id="printAllAdminReceipts">Chapisha zote za mwezi (A4)</button></div><div class="admin-filters"><input class="admin-search" id="adminReceiptSearch" type="search" placeholder="Tafuta mteja, simu au invoice"><input class="admin-month" id="adminReceiptMonth" type="month" aria-label="Chagua mwezi wa kuchapisha"></div><div id="adminReceiptTable"></div></section>`;
     const render = () => {
       const search = document.getElementById('adminReceiptSearch')?.value.trim().toLowerCase() || '';
       const month = document.getElementById('adminReceiptMonth')?.value || '';
-      const visible = records.flatMap(receiptEntries).filter(entry => {
-        const { record, payment } = entry;
-        const paymentMonth = String(payment.approvedAt || payment.submittedAt || record.date).slice(0, 7);
-        return (!month || paymentMonth === month) && `${record.customerName} ${record.invoiceNumber || ''} ${payment.receiptNumber || ''}`.toLowerCase().includes(search);
-      }).sort((a, b) => new Date(b.payment.approvedAt || b.payment.submittedAt) - new Date(a.payment.approvedAt || a.payment.submittedAt));
-      document.getElementById('adminReceiptTable').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Risiti / Invoice</th><th>Mteja</th><th>Tarehe</th><th>Kiasi</th><th></th></tr></thead><tbody>${visible.map(({ record, payment }) => `<tr><td>${escapeText(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</td><td>${escapeText(record.customerName)}</td><td>${dateLabel(payment.approvedAt || payment.submittedAt || record.date)}</td><td>${money(payment.amount)}</td><td><button type="button" class="admin-button" data-print-record="${record._id}" data-payment-id="${payment._id}">Print</button></td></tr>`).join('') || '<tr><td colspan="5"><div class="admin-empty">Hakuna risiti</div></td></tr>'}</tbody></table></div>`;
+      const visible = records.map(billSummaryEntry).filter(({ record, payment }) => (
+        (!month || String(record.date || '').slice(0, 7) === month) &&
+        `${record.customerName || ''} ${record.phone || ''} ${record.invoiceNumber || ''} ${payment?.receiptNumber || ''}`.toLowerCase().includes(search)
+      )).sort((a, b) => new Date(b.record.date) - new Date(a.record.date));
+      document.getElementById('adminReceiptTable').innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Invoice / Risiti</th><th>Mteja</th><th>Tarehe</th><th>Jumla</th><th>Imelipwa</th><th>Salio</th><th>Hali</th><th></th></tr></thead><tbody>${visible.map(({ record, payment, paidTotal, balanceAfter, status }) => `<tr><td>${escapeText(payment?.receiptNumber || record.invoiceNumber || 'Bili')}</td><td>${escapeText(record.customerName)}<br><small>${escapeText(record.phone)}</small></td><td>${dateLabel(record.date)}</td><td>${money(record.total)}</td><td>${money(paidTotal)}</td><td>${money(balanceAfter)}</td><td><span class="admin-status ${status === 'Imelipwa' ? 'paid' : status === 'Imelipwa sehemu' ? 'partial' : 'unpaid'}">${status}</span></td><td><button type="button" class="admin-button" data-print-bill="${record._id}">Chapisha</button></td></tr>`).join('') || '<tr><td colspan="8"><div class="admin-empty">Hakuna bili za kuonyesha</div></td></tr>'}</tbody></table></div>`;
       document.getElementById('printAllAdminReceipts').onclick = async event => {
         const selectedMonth = document.getElementById('adminReceiptMonth').value;
         if (!selectedMonth) return showAdminToast('Chagua mwezi kwanza ili kuchapisha risiti zake zote');
         const button = event.currentTarget;
         const originalLabel = button.textContent;
         button.disabled = true;
-        button.textContent = 'Inakusanya risiti...';
+        button.textContent = 'Inakusanya bili na risiti...';
         try {
           const receipts = await api(`/api/records/receipts?month=${encodeURIComponent(selectedMonth)}`);
-          if (!receipts.length) return showAdminToast('Hakuna risiti za mwezi uliochagua');
+          if (!receipts.length) return showAdminToast('Hakuna bili za mwezi uliochagua');
           if (!window.MickeyReceiptPrinter.printMany(receipts)) showAdminToast('Ruhusu dirisha la kuchapisha');
         } catch (error) {
           showAdminToast(error.message);
@@ -249,7 +253,7 @@
     const deleteRecord=event.target.closest('[data-delete-record]'); if(deleteRecord){const record=records.find(item=>item._id===deleteRecord.dataset.deleteRecord);if(record&&confirm(`Futa bili ya ${record.customerName}?`)){try{await api(`/api/records/${record._id}`,{method:'DELETE'});showAdminToast('Bili imefutwa');await loadAll()}catch(error){showAdminToast(error.message)}}}
     const smsRecord=event.target.closest('[data-sms-record]'); if(smsRecord){const record=records.find(item=>item._id===smsRecord.dataset.smsRecord);if(record){try{await api(`/api/records/${record._id}/messages`,{method:'POST',body:JSON.stringify({messageType:'bill'})});showAdminToast('SMS ya bill imetumwa')}catch(error){showAdminToast(error.message)}}}
     const whatsappRecord=event.target.closest('[data-whatsapp-record]'); if(whatsappRecord){const record=records.find(item=>item._id===whatsappRecord.dataset.whatsappRecord);if(record){const digits=String(record.phone||'').replace(/\D/g,'');const phone=digits.startsWith('255')?digits:'255'+digits.replace(/^0/,'');const text=`WATER BILLING SYSTEM\nNdugu ${record.customerName.toUpperCase()},\nInvoice: ${record.invoiceNumber||''}\nJumla: ${money(record.total)}\nHali: ${record.status||recordStatus(record).label}\nMickey Water`;window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`,'_blank','noopener')}}
-    const print=event.target.closest('[data-print-record][data-payment-id]'); if(print){const record=records.find(item=>item._id===print.dataset.printRecord);const entry=record&&receiptEntries(record).find(item=>String(item.payment._id)===print.dataset.paymentId);if(!entry||!window.MickeyReceiptPrinter.print(entry))showAdminToast('Ruhusu dirisha la kuchapisha');}
+    const printBill=event.target.closest('[data-print-bill]'); if(printBill){const record=records.find(item=>item._id===printBill.dataset.printBill);if(!record||!window.MickeyReceiptPrinter.print(billSummaryEntry(record)))showAdminToast('Ruhusu dirisha la kuchapisha');}
   });
 
   document.getElementById('adminMobileMenu').onclick=()=>{document.getElementById('adminSidebar').classList.toggle('open');document.getElementById('adminBackdrop').classList.toggle('show')};

@@ -22,22 +22,39 @@ function tapsaApiKey() {
   return String(process.env.TAPSA_API_KEY || process.env.TAPSA_API_TOKEN || '').trim();
 }
 
-async function sendWithTapsa(phone, body) {
+function tapsaBaseUrl() {
+  return String(process.env.TAPSA_BASE_URL || 'https://api.smstapsa.my.id').replace(/\/+$/, '');
+}
+
+function smsErrorStatus(error) {
+  if (error.code === 'SMS_NOT_CONFIGURED') return 503;
+  const status = Number(error.status);
+  if ([400, 401, 402, 409, 429].includes(status)) return status;
+  if (status >= 500 && status <= 599) return status;
+  return error.code === 'SMS_PROVIDER_ERROR' ? 502 : 400;
+}
+
+async function sendWithTapsa(phoneNumbers, body) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
-  const senderId = String(process.env.TAPSA_SENDER_ID || '').trim();
-  const normalizedPhone = normalizePhone(phone);
+  const senderId = String(process.env.TAPSA_SENDER_ID || '').trim().toUpperCase();
   const payload = {
-    phoneNumbers: [normalizedPhone.replace(/^\+/, '')],
+    phoneNumbers: phoneNumbers.map(phone => phone.replace(/^\+/, '')),
     message: String(body)
   };
 
   if (senderId) {
+    if (!/^[A-Z0-9_]{3,11}$/.test(senderId)) {
+      clearTimeout(timeout);
+      const error = new Error('TAPSA_SENDER_ID lazima iwe herufi kubwa, namba au underscore 3 hadi 11.');
+      error.code = 'INVALID_SENDER_ID';
+      throw error;
+    }
     payload.senderId = senderId;
   }
 
   try {
-    const response = await fetch(`${process.env.TAPSA_BASE_URL || 'https://api.smstapsa.my.id'}/v1/sms/send`, {
+    const response = await fetch(`${tapsaBaseUrl()}/v1/sms/send`, {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -55,11 +72,23 @@ async function sendWithTapsa(phone, body) {
       throw error;
     }
 
-    const recipient = result.recipients?.find(item => item.status === 'Success') || result.recipients?.[0];
+    const recipients = Array.isArray(result.recipients) ? result.recipients : [];
+    const successfulRecipients = recipients.filter(item => String(item.status || '').toLowerCase() === 'success');
+    const failedRecipients = recipients.filter(item => String(item.status || '').toLowerCase() !== 'success');
+    if ((recipients.length && !successfulRecipients.length) || (!recipients.length && result.success !== true)) {
+      const error = new Error(failedRecipients[0]?.message || result.message || 'SMSTAPSA haikufikisha SMS kwa mpokeaji yeyote.');
+      error.code = 'SMS_PROVIDER_ERROR';
+      error.status = 502;
+      throw error;
+    }
+
     return {
-      messageId: recipient?.messageId || result.data?.messageId,
-      to: recipient?.number || normalizedPhone,
+      messageId: successfulRecipients.map(item => item.messageId).filter(Boolean),
+      to: successfulRecipients.map(item => item.number).filter(Boolean),
+      successful: successfulRecipients.length,
+      failed: failedRecipients,
       senderId: result.senderId || senderId || 'TAPSA',
+      deducted: result.deducted,
       remainingBalance: result.remainingBalance
     };
   } catch (cause) {
@@ -94,12 +123,12 @@ async function smsStatus() {
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     if (provider === 'TAPSA') {
-      const response = await fetch(`${process.env.TAPSA_BASE_URL || 'https://api.smstapsa.my.id'}/v1/account/balance`, {
+      const response = await fetch(`${tapsaBaseUrl()}/v1/account/balance`, {
         headers: { 'X-API-Key': tapsaApiKey() },
         signal: controller.signal
       });
       const balance = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      if (!response.ok || balance.success === false) {
         return { provider, configured: true, online: false, message: balance.message || `TAPSA imekataa API key (${response.status})`, status: response.status };
       }
       return { provider, configured: true, online: true, message: 'TAPSA inapatikana', balance: balance.balance, currency: balance.currency };
@@ -128,14 +157,20 @@ async function smsStatus() {
 }
 
 async function sendSMS(phone, body) {
-  const to = normalizePhone(phone);
-  if (!to || !/^\+\d{10,15}$/.test(to)) {
+  const phoneInputs = Array.isArray(phone) ? phone : String(phone || '').split(',');
+  const recipients = phoneInputs.map(normalizePhone);
+  if (!recipients.length || recipients.some(to => !to || !/^\+\d{10,15}$/.test(to))) {
     const error = new Error('Namba ya simu si sahihi. Tumia mfano 0712345678.');
     error.code = 'INVALID_PHONE';
     throw error;
   }
+  if (!String(body || '').trim()) {
+    const error = new Error('Weka ujumbe wa SMS.');
+    error.code = 'INVALID_MESSAGE';
+    throw error;
+  }
 
-  if (tapsaConfigured()) return sendWithTapsa(phone, body);
+  if (tapsaConfigured()) return sendWithTapsa(recipients, body);
 
   if (!twilioConfigured()) {
     const error = new Error('SMS API haijawekwa.');
@@ -146,31 +181,31 @@ async function sendSMS(phone, body) {
   const credentials = Buffer.from(
     `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`
   ).toString('base64');
-  const params = new URLSearchParams({
-    To: to,
-    From: process.env.TWILIO_PHONE_NUMBER,
-    Body: String(body)
-  });
-  const response = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(process.env.TWILIO_ACCOUNT_SID)}/Messages.json`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${credentials}`,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: params
+  const results = [];
+  for (const to of recipients) {
+    const params = new URLSearchParams({ To: to, From: process.env.TWILIO_PHONE_NUMBER, Body: String(body) });
+    const response = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(process.env.TWILIO_ACCOUNT_SID)}/Messages.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${credentials}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: params
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.message || 'Twilio imeshindwa kutuma SMS.');
+      error.code = 'SMS_PROVIDER_ERROR';
+      error.status = response.status;
+      throw error;
     }
-  );
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.message || 'Twilio imeshindwa kutuma SMS.');
-    error.code = 'SMS_PROVIDER_ERROR';
-    throw error;
+    results.push({ sid: data.sid, to });
   }
 
-  return { sid: data.sid, to };
+  return results.length === 1 ? results[0] : { recipients: results, successful: results.length };
 }
 
-module.exports = { sendSMS, normalizePhone, smsConfigured, smsStatus };
+module.exports = { sendSMS, normalizePhone, smsConfigured, smsStatus, smsErrorStatus };

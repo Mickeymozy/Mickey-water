@@ -28,7 +28,7 @@ Simple water billing web app with MongoDB, user/admin login, and admin editing.
    ```
 3. Start MongoDB locally or use MongoDB Atlas.
 
-SMS za moja kwa moja zinatumia SMSTAPSA. Weka API key halisi, si maandishi `your_smstapsa_api_key`, kwenye environment ya server. `TAPSA_API_KEY` inahitajika; `TAPSA_BASE_URL` ina default `https://api.smstapsa.my.id`; `TAPSA_SENDER_ID` ni optional na default ni `TAPSA`.
+SMS zinatumia SMSTAPSA kupitia server kwa `X-API-Key`; usiweke API key kwenye frontend. Weka key halisi badala ya `your_smstapsa_api_key` kwenye environment ya server. `TAPSA_BASE_URL` ina default `https://api.smstapsa.my.id`; sender ID ni hiari, default ni `TAPSA`, na custom sender ID lazima iwe imeidhinishwa (herufi kubwa, namba au underscore, urefu wa herufi 3–11). Mfumo unakubali namba moja au orodha ya namba, na unatumia majibu ya kila recipient kuthibitisha matokeo. SMSTAPSA ina kikomo cha requests 5 kwa dakika kwa API key; angalia salio na matumizi kwenye ukurasa wa Hali ya mfumo.
 
 Password reset email inahitaji SMTP settings zilizo hapo juu. Backup ya MongoDB inaendeshwa kwa `npm run backup` baada ya kusakinisha MongoDB Database Tools (`mongodump`). Backup files zinawekwa kwenye `backups/`, ambayo haifuatiliwi na Git.
 4. Run the app:

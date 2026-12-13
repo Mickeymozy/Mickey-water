@@ -5,7 +5,7 @@ const Customer = require('../models/Customer');
 const RefreshToken = require('../models/RefreshToken');
 const AuditLog = require('../models/AuditLog');
 const { adminMiddleware } = require('../middleware/auth');
-const { sendSMS } = require('../services/sms');
+const { sendSMS, smsErrorStatus } = require('../services/sms');
 const bcrypt = require('bcryptjs');
 
 const router = express.Router();
@@ -200,8 +200,7 @@ router.post('/send-csv', async (req, res) => {
     res.json({ message: 'CSV ya mfumo imetumwa kwa SMS', result });
   } catch (error) {
     console.error('Admin CSV SMS send failed:', error.message);
-    const status = error.status === 429 ? 429 : error.code === 'SMS_NOT_CONFIGURED' || error.code === 'SMS_PROVIDER_ERROR' ? 503 : 400;
-    res.status(status).json({ message: error.message });
+    res.status(smsErrorStatus(error)).json({ message: error.message });
   }
 });
 
