@@ -263,11 +263,6 @@ router.get('/', async (req, res) => {
     const { search, month, year } = req.query;
     const query = {};
 
-    if (req.user.role !== 'admin') {
-      query.customerName = new RegExp(`^${escapeRegExp(req.user.name || '')}$`, 'i');
-      if (!req.user.name) return res.json([]);
-    }
-
     if (search) {
       query.$or = [
         { customerName: new RegExp(escapeRegExp(search), 'i') },
@@ -283,7 +278,11 @@ router.get('/', async (req, res) => {
       query.$expr = expr.length === 1 ? expr[0] : { $and: expr };
     }
 
-    const records = await Record.find(query).sort({ date: -1, createdAt: -1 });
+    const recordsQuery = Record.find(query).sort({ date: -1, createdAt: -1 });
+    if (req.user.role !== 'admin') {
+      recordsQuery.select('invoiceNumber customerName phone prevReading currReading units pricePerUnit previousDebt currentBill total status payments.amount payments.method payments.reference payments.status payments.receiptNumber payments.submittedAt payments.approvedAt date');
+    }
+    const records = await recordsQuery;
     res.json(records);
   } catch (error) {
     console.error('Record list failed:', error.message);

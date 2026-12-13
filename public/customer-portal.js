@@ -17,7 +17,7 @@
       <div class="portal-brand"><span class="portal-brand-mark">MW</span><div><strong>Mickey Water</strong><small>Customer Portal</small></div></div>
       <nav class="portal-nav" aria-label="Customer navigation">
         <button type="button" class="active" data-page="overview"><span class="portal-nav-icon">⌂</span><span>Overview</span></button>
-        <button type="button" data-page="bills"><span class="portal-nav-icon">▤</span><span>Bili zangu</span></button>
+        <button type="button" data-page="bills"><span class="portal-nav-icon">▤</span><span>Bili zote</span></button>
         <button type="button" data-page="payments"><span class="portal-nav-icon">✓</span><span>Malipo</span></button>
         <button type="button" data-page="profile"><span class="portal-nav-icon">◉</span><span>Profile yangu</span></button>
       </nav>
@@ -26,7 +26,7 @@
     <div class="portal-sidebar-backdrop" id="portalBackdrop"></div>
     <main class="portal-main">
       <div class="portal-mobile-head"><button type="button" class="portal-mobile-menu" id="portalMobileMenu" aria-label="Open navigation">☰</button><span class="portal-mobile-brand">Mickey Water</span><span></span></div>
-      <header class="portal-page-head"><div><p class="portal-kicker">Customer dashboard</p><h1 id="portalPageTitle">Overview</h1><p id="portalPageDescription">Muhtasari wa bili, matumizi na hali ya akaunti yako.</p></div></header>
+      <header class="portal-page-head"><div><p class="portal-kicker">Customer dashboard</p><h1 id="portalPageTitle">Overview</h1><p id="portalPageDescription">Muhtasari wa bili, matumizi na malipo ya wateja wote.</p></div></header>
       <section id="portalContent"></section>
     </main>
     <div class="portal-modal" id="portalModal" role="dialog" aria-modal="true"><section class="portal-modal-card"><button type="button" class="portal-modal-close" id="portalModalClose" aria-label="Funga">&times;</button><div id="portalModalContent"></div></section></div>`;
@@ -105,9 +105,9 @@
 
   function table(recordsToShow) {
     if (!recordsToShow.length) return '<div class="portal-empty">Hakuna bili za kuonyesha.</div>';
-    return `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Invoice</th><th>Tarehe</th><th>Units</th><th>Jumla</th><th>Imelipwa</th><th>Salio</th><th>Hali</th><th></th></tr></thead><tbody>${recordsToShow.map(record => {
+    return `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Mteja / Invoice</th><th>Tarehe</th><th>Units</th><th>Jumla</th><th>Imelipwa</th><th>Salio</th><th>Hali</th><th></th></tr></thead><tbody>${recordsToShow.map(record => {
       const paid = approved(record); const remaining = Math.max(0, Number(record.total || 0) - paid); const billStatus = status(record);
-      return `<tr><td>${escapeHtml(record.invoiceNumber || 'MW-' + String(record._id).slice(-8).toUpperCase())}</td><td>${dateLabel(record.date)}</td><td>${Number(record.units || 0).toLocaleString('sw-TZ')} m³</td><td>${money(record.total)}</td><td>${money(paid)}</td><td>${money(remaining)}</td><td><span class="portal-status ${billStatus.className}">${billStatus.label}</span></td><td><button type="button" class="portal-action" data-bill-detail="${record._id}">Details</button></td></tr>`;
+      return `<tr><td><strong>${escapeHtml(record.customerName || 'Mteja')}</strong><br><small>${escapeHtml(record.phone || '—')} · ${escapeHtml(record.invoiceNumber || 'MW-' + String(record._id).slice(-8).toUpperCase())}</small></td><td>${dateLabel(record.date)}</td><td>${Number(record.units || 0).toLocaleString('sw-TZ')} m³</td><td>${money(record.total)}</td><td>${money(paid)}</td><td>${money(remaining)}</td><td><span class="portal-status ${billStatus.className}">${billStatus.label}</span></td><td><button type="button" class="portal-action" data-bill-detail="${record._id}">Details</button></td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
 
@@ -121,7 +121,7 @@
     const description = document.getElementById('portalPageDescription');
 
     if (page === 'overview') {
-      title.textContent = 'Overview'; description.textContent = 'Muhtasari wa bili, matumizi na hali ya akaunti yako.';
+      title.textContent = 'Overview'; description.textContent = 'Muhtasari wa bili, matumizi na malipo ya wateja wote.';
       const total = records.reduce((sum, record) => sum + Number(record.total || 0), 0);
       const paid = records.reduce((sum, record) => sum + approved(record), 0);
       const balance = Math.max(0, total - paid);
@@ -129,16 +129,16 @@
       const months = [...new Set(records.map(record => String(record.date).slice(0, 7)))].sort().slice(-6);
       const usage = months.map(month => ({ month, units: records.filter(record => String(record.date).slice(0, 7) === month).reduce((sum, record) => sum + Number(record.units || 0), 0) }));
       const max = Math.max(...usage.map(item => item.units), 1);
-      content.innerHTML = `<section class="portal-stats"><article class="portal-stat"><small>Bili zote</small><strong>${records.length}</strong></article><article class="portal-stat danger"><small>Deni lililobaki</small><strong>${money(balance)}</strong></article><article class="portal-stat"><small>Bili halijalipwa</small><strong>${unpaid}</strong></article><article class="portal-stat"><small>Imelipwa</small><strong>${money(paid)}</strong></article></section><div class="portal-grid"><section class="portal-panel"><div class="portal-panel-head"><div><h2>Bili za hivi karibuni</h2><p>Orodha ya rekodi zako za bili</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6))}</section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mita</h2><p>Miezi ya karibuni</p></div></div><div class="portal-usage">${usage.length ? usage.map(item => `<div class="portal-usage-bar" title="${item.units} m³"><i style="height:${Math.max(8, item.units / max * 100)}%"></i><small>${new Date(item.month + '-01T12:00:00').toLocaleDateString('sw-TZ', { month: 'short' })}</small></div>`).join('') : '<span class="portal-empty">Hakuna data</span>'}</div></section></div>`;
+      content.innerHTML = `<section class="portal-stats"><article class="portal-stat"><small>Bili zote</small><strong>${records.length}</strong></article><article class="portal-stat danger"><small>Deni lililobaki</small><strong>${money(balance)}</strong></article><article class="portal-stat"><small>Bili halijalipwa</small><strong>${unpaid}</strong></article><article class="portal-stat"><small>Imelipwa</small><strong>${money(paid)}</strong></article></section><div class="portal-grid"><section class="portal-panel"><div class="portal-panel-head"><div><h2>Bili za hivi karibuni</h2><p>Rekodi za wateja wote</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6))}</section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mita</h2><p>Miezi ya karibuni</p></div></div><div class="portal-usage">${usage.length ? usage.map(item => `<div class="portal-usage-bar" title="${item.units} m³"><i style="height:${Math.max(8, item.units / max * 100)}%"></i><small>${new Date(item.month + '-01T12:00:00').toLocaleDateString('sw-TZ', { month: 'short' })}</small></div>`).join('') : '<span class="portal-empty">Hakuna data</span>'}</div></section></div>`;
     }
 
     if (page === 'bills') {
-      title.textContent = 'Bili zangu'; description.textContent = 'Tafuta na angalia kila bili yako kwa namba ya invoice au mwezi.';
-      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya bili</h2><p id="portalBillsCount">0 bili</p></div></div><div class="portal-filters"><input class="portal-search" id="portalBillSearch" type="search" placeholder="Tafuta invoice, tarehe au hali"><input class="portal-month" id="portalBillMonth" type="month"></div><div id="portalBillsTable">${table(records)}</div></section>`;
+      title.textContent = 'Bili zote'; description.textContent = 'Tafuta bili za wateja wote kwa jina, simu, invoice au mwezi.';
+      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya bili za wateja wote</h2><p id="portalBillsCount">0 bili</p></div></div><div class="portal-filters"><input class="portal-search" id="portalBillSearch" type="search" placeholder="Tafuta mteja, simu, invoice au hali"><input class="portal-month" id="portalBillMonth" type="month"></div><div id="portalBillsTable">${table(records)}</div></section>`;
       const renderBills = () => {
         const search = document.getElementById('portalBillSearch')?.value.trim().toLowerCase() || '';
         const month = document.getElementById('portalBillMonth')?.value || '';
-        const filtered = [...records].filter(record => (!month || String(record.date).slice(0, 7) === month) && (`${record.invoiceNumber || ''} ${dateLabel(record.date)} ${status(record).label}`.toLowerCase().includes(search))).sort((a, b) => new Date(b.date) - new Date(a.date));
+        const filtered = [...records].filter(record => (!month || String(record.date).slice(0, 7) === month) && (`${record.customerName || ''} ${record.phone || ''} ${record.invoiceNumber || ''} ${dateLabel(record.date)} ${status(record).label}`.toLowerCase().includes(search))).sort((a, b) => new Date(b.date) - new Date(a.date));
         document.getElementById('portalBillsCount').textContent = `${filtered.length} bili`;
         document.getElementById('portalBillsTable').innerHTML = table(filtered);
       };
@@ -149,7 +149,7 @@
     if (page === 'payments') {
       title.textContent = 'Malipo'; description.textContent = 'Angalia malipo yaliyothibitishwa na hali ya kila risiti.';
       const paidEntries = records.flatMap(receiptEntries).sort((a, b) => new Date(b.payment.approvedAt || b.payment.submittedAt) - new Date(a.payment.approvedAt || a.payment.submittedAt));
-      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya malipo</h2><p>${paidEntries.length} malipo yaliyothibitishwa</p></div></div>${paidEntries.length ? `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Risiti / Invoice</th><th>Tarehe</th><th>Kiasi kilicholipwa</th><th>Rejea</th><th>Hali</th><th></th></tr></thead><tbody>${paidEntries.map(({ record, payment }) => `<tr><td>${escapeHtml(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</td><td>${dateLabel(payment.approvedAt || payment.submittedAt)}</td><td>${money(payment.amount)}</td><td>${escapeHtml(payment.reference || 'Haijawekwa')}</td><td><span class="portal-status paid">Imethibitishwa</span></td><td><button type="button" class="portal-action" data-print-record="${record._id}" data-payment-id="${payment._id}">Chapisha risiti</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="portal-empty">Bado hakuna malipo yaliyothibitishwa.</div>'}</section>`;
+      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya malipo ya wateja wote</h2><p>${paidEntries.length} malipo yaliyothibitishwa</p></div></div>${paidEntries.length ? `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Mteja / Risiti</th><th>Tarehe</th><th>Kiasi kilicholipwa</th><th>Rejea</th><th>Hali</th><th></th></tr></thead><tbody>${paidEntries.map(({ record, payment }) => `<tr><td><strong>${escapeHtml(record.customerName)}</strong><br><small>${escapeHtml(record.phone || '—')} · ${escapeHtml(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</small></td><td>${dateLabel(payment.approvedAt || payment.submittedAt)}</td><td>${money(payment.amount)}</td><td>${escapeHtml(payment.reference || 'Haijawekwa')}</td><td><span class="portal-status paid">Imethibitishwa</span></td><td><button type="button" class="portal-action" data-print-record="${record._id}" data-payment-id="${payment._id}">Chapisha risiti</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="portal-empty">Bado hakuna malipo yaliyothibitishwa.</div>'}</section>`;
     }
 
     if (page === 'profile') {

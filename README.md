@@ -83,7 +83,7 @@ Admin anaingia kwa email maalum `mickidadyhamza@gmail.com` na password. Weka `AD
 - User and admin login with JWT authentication
 - Customer self-registration after SMS OTP verification against the customer's saved name and phone number
 - Password reset link opens the reset form on the login page; SMTP must be configured to send the link
-- Role-based permissions: admin manages staff, customers, and bills; staff can review customer history and submit payments
+- Role-based permissions: admin manages staff, customers, and bills; customer accounts can view all customer billing records, while staff can review history and submit payments
 - Customer records with monthly billed, arrears, approved payments, remaining balance, and payment status
 - Server-calculated arrears and total due when admins create new bills
 - Admin bill edits and management changes stored with before/after audit snapshots
