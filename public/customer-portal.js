@@ -122,14 +122,10 @@
 
     if (page === 'overview') {
       title.textContent = 'Overview'; description.textContent = 'Muhtasari wa bili, matumizi na malipo ya wateja wote.';
-      const total = records.reduce((sum, record) => sum + Number(record.total || 0), 0);
-      const paid = records.reduce((sum, record) => sum + approved(record), 0);
-      const balance = Math.max(0, total - paid);
-      const unpaid = records.filter(record => status(record).className !== 'paid').length;
       const months = [...new Set(records.map(record => String(record.date).slice(0, 7)))].sort().slice(-6);
       const usage = months.map(month => ({ month, units: records.filter(record => String(record.date).slice(0, 7) === month).reduce((sum, record) => sum + Number(record.units || 0), 0) }));
       const max = Math.max(...usage.map(item => item.units), 1);
-      content.innerHTML = `<section class="portal-stats"><article class="portal-stat"><small>Bili zote</small><strong>${records.length}</strong></article><article class="portal-stat danger"><small>Deni lililobaki</small><strong>${money(balance)}</strong></article><article class="portal-stat"><small>Bili halijalipwa</small><strong>${unpaid}</strong></article><article class="portal-stat"><small>Imelipwa</small><strong>${money(paid)}</strong></article></section><div class="portal-grid"><section class="portal-panel"><div class="portal-panel-head"><div><h2>Bili za hivi karibuni</h2><p>Rekodi za wateja wote</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6))}</section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mita</h2><p>Miezi ya karibuni</p></div></div><div class="portal-usage">${usage.length ? usage.map(item => `<div class="portal-usage-bar" title="${item.units} m³"><i style="height:${Math.max(8, item.units / max * 100)}%"></i><small>${new Date(item.month + '-01T12:00:00').toLocaleDateString('sw-TZ', { month: 'short' })}</small></div>`).join('') : '<span class="portal-empty">Hakuna data</span>'}</div></section></div>`;
+      content.innerHTML = `<div class="portal-grid"><section class="portal-panel"><div class="portal-panel-head"><div><h2>Bili za hivi karibuni</h2><p>Rekodi za wateja wote</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6))}</section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mita</h2><p>Miezi ya karibuni</p></div></div><div class="portal-usage">${usage.length ? usage.map(item => `<div class="portal-usage-bar" title="${item.units} m³"><i style="height:${Math.max(8, item.units / max * 100)}%"></i><small>${new Date(item.month + '-01T12:00:00').toLocaleDateString('sw-TZ', { month: 'short' })}</small></div>`).join('') : '<span class="portal-empty">Hakuna data</span>'}</div></section></div>`;
     }
 
     if (page === 'bills') {
@@ -153,10 +149,8 @@
     }
 
     if (page === 'profile') {
-      title.textContent = 'Profile yangu'; description.textContent = 'Taarifa zako na muhtasari wa akaunti.';
-      const paid = records.reduce((sum, record) => sum + approved(record), 0);
-      const total = records.reduce((sum, record) => sum + Number(record.total || 0), 0);
-      content.innerHTML = `<div class="portal-grid"><section class="portal-panel portal-profile"><div class="portal-profile-row"><span class="portal-profile-avatar">${escapeHtml((user.name || 'M').charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(user.name || 'Mtumiaji')}</strong><small>${escapeHtml(user.email || '')}</small></div></div><div class="portal-profile-data"><div><span>Akaunti</span><strong>Customer</strong></div><div><span>Bili zote</span><strong>${records.length}</strong></div><div><span>Jumla ya bili</span><strong>${money(total)}</strong></div><div><span>Malipo yaliyothibitishwa</span><strong>${money(paid)}</strong></div><div><span>Deni lililobaki</span><strong>${money(Math.max(0, total - paid))}</strong></div></div></section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mwisho</h2><p>Units za mita zenye historia</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8))}</section></div>`;
+      title.textContent = 'Profile yangu'; description.textContent = 'Taarifa za akaunti yako.';
+      content.innerHTML = `<div class="portal-grid"><section class="portal-panel portal-profile"><div class="portal-profile-row"><span class="portal-profile-avatar">${escapeHtml((user.name || 'M').charAt(0).toUpperCase())}</span><div><strong>${escapeHtml(user.name || 'Mtumiaji')}</strong><small>${escapeHtml(user.email || '')}</small></div></div></section><section class="portal-panel"><div class="portal-panel-head"><div><h2>Matumizi ya mwisho</h2><p>Units za mita zenye historia</p></div></div>${table([...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8))}</section></div>`;
     }
   }
 
