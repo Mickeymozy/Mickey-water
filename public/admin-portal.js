@@ -102,7 +102,10 @@
     const titles = { overview:['Overview','Muhtasari wa wateja, matumizi, bili na malipo.'], billing:['Bili & mita','Rekodi mita, kokotoa usage na tengeneza bili.'], payments:['Malipo','Thibitisha au kata malipo yanayosubiri.'], customers:['Wateja & staff','Simamia akaunti za wateja na watumiaji.'], records:['Records','Angalia, tafuta, hariri na chunguza bili zote.'], receipts:['Risiti','Preview na uchapishe risiti za malipo.'], system:['Hali ya mfumo','API, database, SMS na huduma za mfumo.'], audit:['Audit trail','Historia ya mabadiliko na vitendo vya mfumo.'] };
     document.getElementById('adminPageTitle').textContent = titles[page][0]; document.getElementById('adminPageDescription').textContent = titles[page][1];
 
-    if (page === 'overview') renderOverview(content);
+    if (page === 'overview') {
+      renderOverview(content);
+      renderRevenueOverview(content);
+    }
     if (page === 'billing') renderBilling(content);
     if (page === 'payments') renderPayments(content);
     if (page === 'customers') renderCustomers(content);
@@ -111,6 +114,24 @@
     if (page === 'system') renderSystem(content);
     if (page === 'audit') renderAudit(content);
     if (scroll) content.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function renderRevenueOverview(content) {
+    const revenueByMonth = new Map();
+    records.forEach(record => (record.payments || []).forEach(payment => {
+      if (payment.status !== 'approved') return;
+      const month = String(payment.approvedAt || payment.submittedAt || record.date || '').slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(month)) return;
+      revenueByMonth.set(month, (revenueByMonth.get(month) || 0) + Number(payment.amount || 0));
+    }));
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const totalRevenue = Number(summary.totalCollected ?? [...revenueByMonth.values()].reduce((sum, amount) => sum + amount, 0));
+
+    content.querySelector('.admin-stats').insertAdjacentHTML('afterend', `<section class="admin-panel" style="margin-top:12px"><div class="admin-panel-head"><div><h2>Mapato ya mwezi na jumla</h2><p>Hesabu ya malipo yaliyoidhinishwa</p></div><label for="adminRevenueMonth">Mwezi <input class="admin-month" id="adminRevenueMonth" type="month" value="${currentMonth}"></label></div><div class="admin-stats"><article class="admin-stat"><small>Mapato ya mwezi</small><strong id="adminRevenueByMonth">${money(revenueByMonth.get(currentMonth) || 0)}</strong></article><article class="admin-stat"><small>Jumla ya mapato</small><strong id="adminRevenueTotal">${money(totalRevenue)}</strong></article></div></section>`);
+
+    document.getElementById('adminRevenueMonth').addEventListener('change', event => {
+      document.getElementById('adminRevenueByMonth').textContent = money(revenueByMonth.get(event.target.value) || 0);
+    });
   }
 
   function renderOverview(content) {
