@@ -13,6 +13,13 @@
   </script>
 </head>
 <body>
+  <style>
+    .portal-loading{display:flex;min-height:220px;align-items:center;justify-content:center;gap:12px;color:#536d72;font:700 .86rem Arial,sans-serif}
+    .portal-loading-spinner{width:25px;height:25px;border:3px solid #d1e0e0;border-top-color:#176878;border-radius:50%;animation:portal-spin .75s linear infinite}
+    @keyframes portal-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.portal-loading-spinner{animation-duration:1.5s}}
+  </style>
+  <script src="receipt-print.js"></script>
   <script src="customer-portal.js"></script>
 </body>
 </html>

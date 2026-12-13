@@ -39,11 +39,45 @@
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const dateLabel = value => new Date(value).toLocaleDateString('sw-TZ', { day: '2-digit', month: 'short', year: 'numeric' });
   let records = [];
+  let refreshPromise = null;
+
+  async function refreshAccessToken() {
+    if (!refreshPromise) {
+      refreshPromise = (async () => {
+        const refreshToken = localStorage.getItem('mickey_refresh_token');
+        if (!refreshToken) return null;
+        const response = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken })
+        });
+        if (response.status === 401 || response.status === 403) return null;
+        if (!response.ok) throw new Error('Imeshindikana kuhuisha session kwa sasa');
+        const data = await response.json().catch(() => ({}));
+        if (!data.token || !data.refreshToken) return null;
+        localStorage.setItem('mickey_token', data.token);
+        localStorage.setItem('mickey_refresh_token', data.refreshToken);
+        return data.token;
+      })().finally(() => { refreshPromise = null; });
+    }
+    return refreshPromise;
+  }
 
   async function api(pathname) {
-    const response = await fetch(pathname, { headers: { Authorization: `Bearer ${token}` } });
+    const request = accessToken => fetch(pathname, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const sentToken = localStorage.getItem('mickey_token') || '';
+    let response = await request(sentToken);
+    if (response.status === 401) {
+      const currentToken = localStorage.getItem('mickey_token') || '';
+      const accessToken = currentToken && currentToken !== sentToken ? currentToken : await refreshAccessToken();
+      if (accessToken) response = await request(accessToken);
+    }
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401) { localStorage.clear(); location.href = 'index.html'; throw new Error('Session imeisha'); }
+    if (response.status === 401) {
+      ['mickey_token', 'mickey_refresh_token', 'mickey_user'].forEach(key => localStorage.removeItem(key));
+      location.href = '/login';
+      throw new Error('Session imeisha');
+    }
     if (!response.ok) throw new Error(data.message || 'Imeshindikana');
     return data;
   }
@@ -57,6 +91,16 @@
     if (paid >= Number(record.total || 0)) return { label: 'Imelipwa', className: 'paid' };
     if (paid > 0) return { label: 'Imelipwa sehemu', className: 'partial' };
     return { label: 'Haijalipwa', className: 'unpaid' };
+  }
+
+  function receiptEntries(record) {
+    let paid = 0;
+    return (record.payments || []).filter(payment => payment.status === 'approved')
+      .sort((a, b) => new Date(a.approvedAt || a.submittedAt) - new Date(b.approvedAt || b.submittedAt))
+      .map(payment => {
+        paid += Number(payment.amount || 0);
+        return { record, payment, balanceAfter: Math.max(0, Number(record.total || 0) - paid) };
+      });
   }
 
   function table(recordsToShow) {
@@ -104,12 +148,8 @@
 
     if (page === 'payments') {
       title.textContent = 'Malipo'; description.textContent = 'Angalia malipo yaliyothibitishwa na hali ya kila risiti.';
-      const paidRecords = records.filter(record => (record.payments || []).some(payment => payment.status === 'approved')).sort((a, b) => new Date(b.date) - new Date(a.date));
-      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya malipo</h2><p>${paidRecords.length} rekodi zenye malipo</p></div></div>${paidRecords.length ? `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Risiti / Invoice</th><th>Tarehe</th><th>Kiasi kilicholipwa</th><th>Rejea</th><th>Hali</th><th></th></tr></thead><tbody>${paidRecords.map(record => {
-        const payments = (record.payments || []).filter(payment => payment.status === 'approved').sort((a, b) => new Date(b.approvedAt || b.submittedAt) - new Date(a.approvedAt || a.submittedAt));
-        const payment = payments[payments.length - 1];
-        return `<tr><td>${escapeHtml(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</td><td>${dateLabel(payment.approvedAt || payment.submittedAt)}</td><td>${money(payment.amount)}</td><td>${escapeHtml(payment.reference || 'Haijawekwa')}</td><td><span class="portal-status paid">Imethibitishwa</span></td><td><button type="button" class="portal-action" data-bill-detail="${record._id}">Details</button></td></tr>`;
-      }).join('')}</tbody></table></div>` : '<div class="portal-empty">Bado hakuna malipo yaliyothibitishwa.</div>'}</section>`;
+      const paidEntries = records.flatMap(receiptEntries).sort((a, b) => new Date(b.payment.approvedAt || b.payment.submittedAt) - new Date(a.payment.approvedAt || a.payment.submittedAt));
+      content.innerHTML = `<section class="portal-panel"><div class="portal-panel-head"><div><h2>Historia ya malipo</h2><p>${paidEntries.length} malipo yaliyothibitishwa</p></div></div>${paidEntries.length ? `<div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>Risiti / Invoice</th><th>Tarehe</th><th>Kiasi kilicholipwa</th><th>Rejea</th><th>Hali</th><th></th></tr></thead><tbody>${paidEntries.map(({ record, payment }) => `<tr><td>${escapeHtml(payment.receiptNumber || record.invoiceNumber || 'Risiti')}</td><td>${dateLabel(payment.approvedAt || payment.submittedAt)}</td><td>${money(payment.amount)}</td><td>${escapeHtml(payment.reference || 'Haijawekwa')}</td><td><span class="portal-status paid">Imethibitishwa</span></td><td><button type="button" class="portal-action" data-print-record="${record._id}" data-payment-id="${payment._id}">Chapisha risiti</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="portal-empty">Bado hakuna malipo yaliyothibitishwa.</div>'}</section>`;
     }
 
     if (page === 'profile') {
@@ -139,6 +179,12 @@
     if (navButton) setPage(navButton.dataset.page);
     const detailButton = event.target.closest('[data-bill-detail]');
     if (detailButton) openDetails(detailButton.dataset.billDetail);
+    const printButton = event.target.closest('[data-print-record][data-payment-id]');
+    if (printButton) {
+      const record = records.find(item => item._id === printButton.dataset.printRecord);
+      const entry = record && receiptEntries(record).find(item => String(item.payment._id) === printButton.dataset.paymentId);
+      if (!entry || !window.MickeyReceiptPrinter.print(entry)) window.alert('Ruhusu dirisha la kuchapisha risiti.');
+    }
   });
 
   document.getElementById('portalMobileMenu').onclick = () => {
@@ -153,8 +199,13 @@
   document.getElementById('portalModal').onclick = event => { if (event.target.id === 'portalModal') document.getElementById('portalModal').classList.remove('show'); };
   document.getElementById('portalLogout').onclick = () => { localStorage.clear(); location.href = 'index.html'; };
 
+  const portalContent = document.getElementById('portalContent');
+  portalContent.setAttribute('aria-busy', 'true');
+  portalContent.innerHTML = '<div class="portal-loading" role="status"><span class="portal-loading-spinner" aria-hidden="true"></span><span>Inapakia taarifa kutoka kwenye database...</span></div>';
   api('/api/records').then(data => { records = Array.isArray(data) ? data : data.records || []; setPage('overview'); }).catch(error => {
     records = [];
-    document.getElementById('portalContent').innerHTML = `<div class="portal-empty">${escapeHtml(error.message)}</div>`;
+    portalContent.innerHTML = `<div class="portal-empty">${escapeHtml(error.message)}</div>`;
+  }).finally(() => {
+    portalContent.setAttribute('aria-busy', 'false');
   });
 })();

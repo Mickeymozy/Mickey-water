@@ -75,11 +75,14 @@ Password reset email inahitaji SMTP settings zilizo hapo juu. Backup ya MongoDB 
 Admin anaingia kwa email maalum `mickidadyhamza@gmail.com` na password. Weka `ADMIN_PASSWORD` yenye angalau herufi 12 ili bootstrap/recovery ya admin ifanye kazi. Staff huundwa na admin kupitia ukurasa wa menejimenti; public signup imefungwa. Admin pekee anaweza kusimamia staff/customers na kuunda, kuhariri, au kufuta bili.
 
 ## Pages
-- `/` — login page
-- `/dashboard.html` — main app page after login
+- `/` or `/login` — login, customer registration, and password recovery
+- `/customer-dashboard.html` — customer portal after login
+- `/admin-dashboard.html` — admin portal after login
 
 ## Features
 - User and admin login with JWT authentication
+- Customer self-registration after SMS OTP verification against the customer's saved name and phone number
+- Password reset link opens the reset form on the login page; SMTP must be configured to send the link
 - Role-based permissions: admin manages staff, customers, and bills; staff can review customer history and submit payments
 - Customer records with monthly billed, arrears, approved payments, remaining balance, and payment status
 - Server-calculated arrears and total due when admins create new bills
